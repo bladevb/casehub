@@ -1,0 +1,15 @@
+<div class="flex-row gap-regular align-center">
+  <mat-form-field>
+    <mat-label>{{ columnMapping()?.column }}</mat-label>
+    <app-entity-field-select
+      [entityType]="entityCtor()"
+      [hideOption]="hideOption"
+      [ngModel]="columnMapping()?.propertyName"
+      (ngModelChange)="onFieldSelected($event)"
+    />
+  </mat-form-field>
+
+  @if (inlineComponentConfig()) {
+    <ng-container [appDynamicComponent]="inlineComponentConfig()" />
+  }
+</div>

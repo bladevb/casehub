@@ -1,0 +1,9 @@
+@use "variables/colors";
+
+table tr:nth-child(even) {
+  background-color: colors.$grey-light;
+}
+
+.expand-icon-button {
+  color: colors.$muted;
+}

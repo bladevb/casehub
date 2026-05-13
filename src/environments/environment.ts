@@ -1,0 +1,75 @@
+/*
+ *     This file is part of casehub.
+ *
+ *     casehub is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU General Public License as published by
+ *     the Free Software Foundation, either version 3 of the License, or
+ *     (at your option) any later version.
+ *
+ *     casehub is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU General Public License for more details.
+ *
+ *     You should have received a copy of the GNU General Public License
+ *     along with casehub.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+import { SessionType } from "../app/core/session/session-type";
+
+/**
+ * Central environment that allows to configure differences between a "dev" and a "prod" build.
+ * For deployments, the `assets/config.json` can be used to override these settings as well.
+ *
+ * The file contents for the current environment will overwrite these during build.
+ * The build system defaults to the dev environment which uses `environment.ts`, but if you do
+ * `ng build --env=prod` then `environment.prod.ts` will be used instead.
+ * The list of which env maps to which file can be found in `.angular-cli.json`.
+ */
+export const environment = {
+  production: false,
+  appVersion: "0.0.0", // replaced automatically during docker build
+  repositoryId: "/casehub",
+  remoteLoggingDsn: undefined, // only set for production mode in environment.prod.ts
+
+  demo_mode: true,
+  session_type: SessionType.mock,
+  email: undefined,
+
+  /** Keycloak API for user management */
+  userAdminApi: undefined, // loaded from `assets/keycloak.json` during bootstrap
+  /** Keycloak realm for user management */
+  realm: undefined, // loaded from `assets/keycloak.json` during bootstrap
+
+  /** Path for the reverse proxy that forwards to the database - configured in `default.conf` */
+  DB_PROXY_PREFIX: "/db",
+
+  /** Path for the reverse proxy that forwards to backend services APIs - configured in `default.conf` */
+  API_PROXY_PREFIX: "/api",
+
+  /** see FirebaseConfiguration and assets/firebase-config.json */
+  notificationsConfig: undefined,
+
+  /** Whether the system is hosted Software-as-a-Service, therefore enabling subscription-related UI */
+  SaaS: true,
+
+  /** Has the system a subscription with access to personal user support? */
+  userSupportEnabled: false,
+
+  /**
+   * Use the newer "indexeddb" PouchDB adapter instead of the legacy "idb" adapter.
+   * When false (default), the old adapter is used. Set to true via config.json
+   * to opt into the new adapter for gradual rollout.
+   */
+  use_indexeddb_adapter: false,
+
+  /** CDN URL for loading translation files at runtime. Empty string disables CDN loading. */
+  translationsCdnUrl: "https://.github.io/casehub/locale",
+
+  /**
+   * Whether users are allowed to choose between synced and online-only mode on the login page.
+   * When false, the toggle is hidden and the session_type configured here is enforced.
+   * Defaults to true (users can choose).
+   */
+  session_type_choice: true,
+};

@@ -1,0 +1,38 @@
+<div class="flex-row gap-small">
+  <app-basic-autocomplete
+    (click)="onContainerClick($event)"
+    class="flex-grow enum-container"
+    #autocomplete
+    [formControl]="formControl"
+    [multi]="multi()"
+    [options]="options()"
+    [optionToString]="enumValueToString"
+    [createOption]="createNewOption()"
+    [displayFullLengthOptionLabel]="
+      formFieldConfig()?.displayFullLengthOptionLabel
+    "
+    display="chips"
+  >
+    <ng-template let-option>
+      <app-display-configurable-enum
+        [value]="option"
+      ></app-display-configurable-enum>
+    </ng-template>
+  </app-basic-autocomplete>
+
+  @if (formControl.enabled) {
+    <fa-icon
+      icon="caret-down"
+      class="form-field-icon-suffix"
+      (click)="autocomplete.showAutocomplete()"
+    ></fa-icon>
+  }
+</div>
+
+@if (formControl.enabled && !!createNewOption() && canEdit()) {
+  <fa-icon
+    class="form-field-icon-suffix settings-icon"
+    (click)="openSettings($event)"
+    icon="wrench"
+  ></fa-icon>
+}

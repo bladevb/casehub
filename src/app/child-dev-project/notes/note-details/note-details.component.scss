@@ -1,0 +1,21 @@
+@use "variables/sizes";
+@use "mixins/grid-layout";
+
+.input-medium {
+  width: 100%;
+  max-width: 500px;
+}
+
+.content-header {
+  @include grid-layout.adaptive(450px);
+}
+
+.additional-actions-menu {
+  position: absolute;
+  right: sizes.$small;
+  top: sizes.$regular;
+}
+
+.form-section {
+  margin-top: 24px;
+}

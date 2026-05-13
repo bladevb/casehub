@@ -1,0 +1,186 @@
+[
+  {
+    "title": "Overview",
+    "file": "overview.md"
+  },
+  {
+    "title": "Tutorial",
+    "file": "tutorial/_index.md",
+    "children": [
+      {
+        "title": "Overview of Technologies",
+        "file": "tutorial/technologies.md"
+      },
+      {
+        "title": "Setting up the project",
+        "file": "tutorial/setting-up-the-project.md"
+      },
+      {
+        "title": "Using  (as a user)",
+        "file": "tutorial/using-.md"
+      },
+      {
+        "title": "Diving into the Code",
+        "file": "tutorial/diving-into-the-code.md"
+      }
+    ]
+  },
+  {
+    "title": "Concepts",
+    "file": "concepts/_index.md",
+    "children": [
+      {
+        "title": "Overall Architecture",
+        "file": "concepts/overall-architecture.md"
+      },
+      {
+        "title": "Extendability and Plugin Approach",
+        "file": "concepts/extendability.md"
+      },
+      {
+        "title": "Entity System",
+        "file": "concepts/entities.md",
+        "children": [
+          {
+            "title": "Entity Schema",
+            "file": "concepts/entity-schema-system.md"
+          },
+          {
+            "title": "Archiving, Anonymizing and Deleting Entities",
+            "file": "concepts/entity-anonymization.md"
+          }
+        ]
+      },
+      {
+        "title": "Configuration",
+        "file": "concepts/configuration.md"
+      },
+      {
+        "title": "Session and Authentication System",
+        "file": "concepts/session-system.md"
+      },
+      {
+        "title": "User Roles and Permissions",
+        "file": "concepts/permissions.md"
+      },
+      {
+        "title": "Security",
+        "file": "concepts/security.md"
+      },
+      {
+        "title": "UX Guidelines",
+        "file": "concepts/ux-guidelines.md"
+      },
+      {
+        "title": "Documentation Structure",
+        "file": "concepts/documentation-structure.md"
+      },
+      {
+        "title": "Infrastructure",
+        "file": "concepts/infrastructure.md"
+      }
+    ]
+  },
+  {
+    "title": "How-To Guides",
+    "file": "how-to-guides/_index.md",
+    "children": [
+      {
+        "title": "Development Processes",
+        "file": "../../CONTRIBUTING.md",
+        "children": [
+          {
+            "title": "Write Automated Unit Tests",
+            "file": "how-to-guides/write-unit-tests.md"
+          },
+          {
+            "title": "Document Code",
+            "file": "how-to-guides/write-documentation.md"
+          },
+          {
+            "title": "Review a Pull Request",
+            "file": "how-to-guides/review-pull-request.md"
+          }
+        ]
+      },
+      {
+        "title": "Configure and Customize a System",
+        "file": "how-to-guides/configure-custom-system.md"
+      },
+      {
+        "title": "Navigate the Code Structure",
+        "file": "how-to-guides/navigate-code-structure.md"
+      },
+      {
+        "title": "Create a New Entity Type",
+        "file": "how-to-guides/create-new-entity-type.md"
+      },
+      {
+        "title": "Create a custom View Component",
+        "file": "how-to-guides/create-custom-view.md"
+      },
+      {
+        "title": "Create an Entity Details Panel",
+        "file": "how-to-guides/create-entity-details-panel.md"
+      },
+      {
+        "title": "Create a New Datatype",
+        "file": "how-to-guides/create-new-datatype.md"
+      },
+      {
+        "title": "Create a Report",
+        "file": "how-to-guides/reports.md"
+      },
+      {
+        "title": "Load and Save Data",
+        "file": "how-to-guides/load-and-save-data.md"
+      },
+      {
+        "title": "End-to-end tests",
+        "file": "how-to-guides/end-to-end-tests.md"
+      },
+      {
+        "title": "Display Dialogs and Notifications",
+        "file": "how-to-guides/dialogs-notifications.md"
+      },
+      {
+        "title": "Display Related Entities",
+        "file": "how-to-guides/entity-subrecord-component.md"
+      },
+      {
+        "title": "Log Errors",
+        "file": "how-to-guides/log-errors.md"
+      },
+      {
+        "title": "Use Queries and Indices",
+        "file": "how-to-guides/use-queries-and-indices.md"
+      },
+      {
+        "title": "Generate Demo Data",
+        "file": "how-to-guides/generate-demo-data.md"
+      },
+      {
+        "title": "Format Data Export",
+        "file": "how-to-guides/exports.md"
+      },
+      {
+        "title": "Build localizable (translatable) UI",
+        "file": "how-to-guides/build-localizable-components.md",
+        "children": [
+          {
+            "title": "Work with XLF",
+            "file": "how-to-guides/work-with-xlf.md"
+          },
+          {
+            "title": "Add Another Language",
+            "file": "how-to-guides/add-another-language.md"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Prerequisites",
+    "file": "prerequisites.md"
+  }
+]

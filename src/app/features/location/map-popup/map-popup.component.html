@@ -1,0 +1,33 @@
+<mat-dialog-content style="max-height: 90vh">
+  @if (!data.showMapOnly) {
+    <app-address-edit
+      [disabled]="data.disabled"
+      [selectedLocation]="selectedLocation"
+      (selectedLocationChange)="updateLocation($event)"
+    ></app-address-edit>
+  }
+
+  <app-map
+    height="65vh"
+    [marked]="markedLocations | async"
+    [(displayedProperties)]="data.displayedProperties"
+    [entities]="data.entities | async"
+    [highlightedEntities]="data.highlightedEntities | async"
+    (mapClick)="mapClicked($event)"
+    (entityClick)="data.entityClick?.next($event)"
+    [showMapOnly]="data.showMapOnly"
+  ></app-map>
+</mat-dialog-content>
+
+<mat-dialog-actions>
+  @if (data.showMapOnly || data.disabled) {
+    <button mat-raised-button mat-dialog-close i18n>Close</button>
+  } @else {
+    @if (helpText) {
+      <p class="help-text">{{ helpText }}</p>
+    }
+
+    <button mat-stroked-button mat-dialog-close i18n>Cancel</button>
+    <button mat-raised-button (click)="onSave()" i18n>Save</button>
+  }
+</mat-dialog-actions>

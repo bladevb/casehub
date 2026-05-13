@@ -1,0 +1,5 @@
+@use "variables/sizes";
+
+.container {
+  margin-bottom: sizes.$regular;
+}

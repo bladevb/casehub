@@ -1,0 +1,88 @@
+{
+  "index": "/index.html",
+  "assetGroups": [
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "resources": {
+        "files": [
+          "/index.html",
+          "/*.js",
+          "/*.css",
+          "/*.woff2",
+          "/*.tff"
+        ]
+      }
+    },
+    {
+      "name": "assets",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": [
+          "/*.svg",
+          "/assets/**",
+          "!/assets/icons/*",
+          "!**/config.json",
+          "!**/keycloak.json"
+        ]
+      }
+    }
+  ],
+  "dataGroups": [
+    {
+      "name": "icons",
+      "urls": [
+        "/assets/icons/*"
+      ],
+      "cacheConfig": {
+        "maxSize": 1,
+        "maxAge": "30d",
+        "strategy": "performance"
+      }
+    },
+    {
+      "name": "config",
+      "urls": [
+        "**/assets/config.json",
+        "**/assets/keycloak.json"
+      ],
+      "cacheConfig": {
+        "maxSize": 1,
+        "maxAge": "30d",
+        "strategy": "freshness"
+      }
+    },
+    {
+      "name": "translations-cdn",
+      "urls": [
+        "https://.github.io/casehub/locale/**"
+      ],
+      "cacheConfig": {
+        "maxSize": 10,
+        "maxAge": "30d",
+        "strategy": "freshness"
+      }
+    },
+    {
+      "name": "attachments",
+      "urls": [
+        "**/app-attachments/*/*"
+      ],
+      "cacheConfig": {
+        "maxSize": 500,
+        "maxAge": "100d",
+        "strategy": "freshness",
+        "timeout": "0u"
+      }
+    }
+  ],
+  "navigationUrls": [
+    "/**",
+    "!/**/*.*",
+    "!/**/*__*",
+    "!/**/*__*/**",
+    "!/db/",
+    "!/db/**"
+  ]
+}

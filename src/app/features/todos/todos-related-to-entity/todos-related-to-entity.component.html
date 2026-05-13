@@ -1,0 +1,10 @@
+<app-entities-table
+  [entityType]="entityCtr"
+  [records]="data"
+  [customColumns]="_columns"
+  [newRecordFactory]="getNewEntryFunction()"
+  clickMode="none"
+  [filter]="filter"
+  (entityClick)="showDetails($event)"
+  [getBackgroundColor]="backgroundColorFn"
+></app-entities-table>

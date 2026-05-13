@@ -1,0 +1,100 @@
+<div class="host-container flex-column">
+  <div class="header flex-row flex-wrap justify-space-between">
+    <app-view-title
+      class="admin-ui-title"
+      i18n="page title"
+      [displayInPlace]="true"
+    >
+      Configuring data structure for "{{
+        (entityType | entityTypeLabel) ?? entityType
+      }}" records
+    </app-view-title>
+
+    <div class="flex-row gap-small save-buttons">
+      <button mat-raised-button color="accent" (click)="save()" i18n>
+        Save
+      </button>
+      <button mat-stroked-button (click)="cancel()" i18n>Cancel</button>
+    </div>
+  </div>
+
+  <div class="main-container flex-row">
+    <mat-nav-list class="config-nav">
+      <mat-list-item
+        (click)="mode = 'details'"
+        [activated]="mode === 'details'"
+        i18n="admin entity: nav item"
+      >
+        Details View & Fields
+      </mat-list-item>
+      <mat-list-item
+        (click)="mode = 'list'"
+        [activated]="mode === 'list'"
+        i18n="admin entity: nav item"
+      >
+        List View
+      </mat-list-item>
+      <mat-list-item
+        (click)="mode = 'general'"
+        [activated]="mode === 'general'"
+        i18n="admin entity: nav item"
+      >
+        General Settings
+      </mat-list-item>
+      <mat-list-item
+        (click)="mode = 'publicForm'"
+        [activated]="mode === 'publicForm'"
+        i18n="admin entity: nav item"
+      >
+        Public Forms
+      </mat-list-item>
+      <app-beta-feature></app-beta-feature>
+    </mat-nav-list>
+
+    <div class="config-component flex-grow mat-elevation-z1">
+      @switch (mode) {
+        @case ("details") {
+          @switch (configDetailsView.component) {
+            @case ("EntityDetails") {
+              <app-admin-entity-details
+                [entityConstructor]="entityConstructor"
+                [config]="configDetailsView.config"
+                (relatedEntityModified)="registerRelatedEntityForSave($event)"
+              ></app-admin-entity-details>
+            }
+            @case ("NoteDetails") {
+              <app-admin-note-details
+                [entityConstructor]="entityConstructor"
+                [(config)]="configDetailsView.config"
+              ></app-admin-note-details>
+            }
+            @default {
+              <p class="admin-ui-not-supported-info" i18n>
+                This component ({{ configDetailsView.component }}) cannot be
+                edited by users in the Admin UI yet. Please contact your
+                technical support team to make changes to this.
+              </p>
+            }
+          }
+        }
+        @case ("list") {
+          <app-admin-entity-list
+            [entityConstructor]="entityConstructor"
+            [config]="configListView.config"
+          ></app-admin-entity-list>
+        }
+        @case ("general") {
+          <app-admin-entity-general-settings
+            [entityConstructor]="entityConstructor"
+            [(generalSettings)]="configEntitySettings"
+          ></app-admin-entity-general-settings>
+        }
+        @case ("publicForm") {
+          <app-admin-entity-public-forms-component
+            [entityConstructor]="entityConstructor"
+          ></app-admin-entity-public-forms-component>
+        }
+      }
+    </div>
+  </div>
+</div>

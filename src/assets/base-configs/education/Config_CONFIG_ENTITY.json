@@ -1,0 +1,1412 @@
+{
+  "_id": "Config:CONFIG_ENTITY",
+  "data": {
+    "appConfig:usage-analytics": {
+      "url": "https://matomo..org",
+      "site_id": "8"
+    },
+    "appConfig:attendance": {
+      "eventTypes": [
+        {
+          "activityType": "RecurringActivity",
+          "eventType": "Event",
+          "filterConfig": [
+            {
+              "id": "category"
+            }
+          ],
+          "participantsField": "participants",
+          "eventAssignedUsersField": "authors",
+          "activityAssignedUsersField": "assignedTo",
+          "relatesToField": "parentActivity",
+          "extraField": "category",
+          "fieldMapping": {
+            "subject": "title",
+            "category": "type"
+          }
+        }
+      ]
+    },
+    "navigationMenu": {
+      "items": [
+        {
+          "label": "Dashboard",
+          "icon": "home",
+          "link": "/"
+        },
+        {
+          "entityType": "Child"
+        },
+        {
+          "label": "Attendance",
+          "icon": "calendar-check",
+          "link": "/attendance",
+          "subMenu": [
+            {
+              "entityType": "RecurringActivity"
+            },
+            {
+              "entityType": "Event"
+            }
+          ]
+        },
+        {
+          "entityType": "Note"
+        },
+        {
+          "entityType": "Todo"
+        },
+        {
+          "label": "More ...",
+          "subMenu": [
+            {
+              "entityType": "School"
+            },
+            {
+              "entityType": "User"
+            },
+            {
+              "label": "Reports",
+              "icon": "line-chart",
+              "link": "/report"
+            }
+          ]
+        }
+      ]
+    },
+    "view:": {
+      "component": "Dashboard",
+      "config": {
+        "widgets": [
+          {
+            "component": "ShortcutDashboard",
+            "config": {
+              "shortcuts": [
+                {
+                  "label": "Record Attendance",
+                  "icon": "calendar-check",
+                  "link": "/attendance/add-day"
+                },
+                {
+                  "label": "Add Child",
+                  "icon": "plus",
+                  "link": "/c/child/new"
+                },
+                {
+                  "label": "Public Registration Form",
+                  "icon": "file-circle-check",
+                  "link": "/public-form/form/example"
+                },
+                {
+                  "label": "Import from file",
+                  "icon": "file-upload",
+                  "link": "/import"
+                }
+              ]
+            }
+          },
+          {
+            "component": "EntityCountDashboard",
+            "config": {
+              "entityType": "Child",
+              "groupBy": [
+                "riskStatus",
+                "gender"
+              ]
+            }
+          },
+          {
+            "component": "TodosDashboard"
+          },
+          {
+            "component": "AttendanceWeekDashboard",
+            "config": {
+              "daysOffset": 7,
+              "periodLabel": "this week"
+            }
+          },
+          {
+            "component": "AttendanceWeekDashboard",
+            "config": {
+              "daysOffset": 0,
+              "periodLabel": "last week"
+            }
+          },
+          {
+            "component": "ProgressDashboard",
+            "config": {
+              "dashboardConfigId": "1"
+            }
+          },
+          {
+            "component": "BirthdayDashboard",
+            "config": {
+              "entities": {
+                "Child": "dateOfBirth"
+              }
+            }
+          }
+        ]
+      },
+      "_id": "view:"
+    },
+    "entity:Note": {
+      "toStringAttributes": [
+        "subject"
+      ],
+      "label": "Note",
+      "labelPlural": "Notes",
+      "hasPII": true,
+      "attributes": {
+        "date": {
+          "label": "Date",
+          "dataType": "date-only",
+          "defaultValue": {
+            "mode": "dynamic",
+            "config": {
+              "value": "$now"
+            }
+          },
+          "anonymize": "retain"
+        },
+        "subject": {
+          "dataType": "string",
+          "label": "Subject"
+        },
+        "text": {
+          "dataType": "long-text",
+          "label": "Notes"
+        },
+        "authors": {
+          "label": "Team involved",
+          "dataType": "entity",
+          "isArray": true,
+          "additional": "User",
+          "defaultValue": {
+            "mode": "dynamic",
+            "config": {
+              "value": "$current_user"
+            }
+          },
+          "anonymize": "retain"
+        },
+        "category": {
+          "label": "Category",
+          "dataType": "configurable-enum",
+          "additional": "interaction-type",
+          "anonymize": "retain"
+        },
+        "attachment": {
+          "label": "Attachment",
+          "dataType": "file"
+        },
+        "relatedEntities": {
+          "label": "Related Records",
+          "dataType": "entity",
+          "additional": [
+            "Child",
+            "School",
+            "RecurringActivity"
+          ],
+          "isArray": true,
+          "anonymize": "retain"
+        },
+        "warningLevel": {
+          "label": "Status",
+          "dataType": "configurable-enum",
+          "additional": "warning-levels",
+          "anonymize": "retain"
+        }
+      }
+    },
+    "view:note": {
+      "component": "EntityList",
+      "config": {
+        "entityType": "Note",
+        "clickMode": "popup-details",
+        "title": "Notes & Reports",
+        "columnGroups": {
+          "default": "Standard",
+          "mobile": "Mobile",
+          "groups": [
+            {
+              "name": "Standard",
+              "columns": [
+                "date",
+                "subject",
+                "category",
+                "authors",
+                "relatedEntities"
+              ]
+            },
+            {
+              "name": "Mobile",
+              "columns": [
+                "date",
+                "subject",
+                "relatedEntities"
+              ]
+            }
+          ]
+        },
+        "filters": [
+          {
+            "id": "warningLevel"
+          },
+          {
+            "id": "date",
+            "default": 1,
+            "options": [
+              {
+                "label": "Today"
+              },
+              {
+                "startOffsets": [
+                  {
+                    "amount": 0,
+                    "unit": "weeks"
+                  }
+                ],
+                "endOffsets": [
+                  {
+                    "amount": 0,
+                    "unit": "weeks"
+                  }
+                ],
+                "label": "This week"
+              },
+              {
+                "startOffsets": [
+                  {
+                    "amount": -1,
+                    "unit": "weeks"
+                  }
+                ],
+                "label": "Since last week"
+              },
+              {
+                "startOffsets": [
+                  {
+                    "amount": 0,
+                    "unit": "months"
+                  }
+                ],
+                "endOffsets": [
+                  {
+                    "amount": 0,
+                    "unit": "months"
+                  }
+                ],
+                "label": "This month"
+              },
+              {
+                "startOffsets": [
+                  {
+                    "amount": -1,
+                    "unit": "months"
+                  }
+                ],
+                "endOffsets": [
+                  {
+                    "amount": -1,
+                    "unit": "months"
+                  }
+                ],
+                "label": "Last month"
+              }
+            ]
+          },
+          {
+            "id": "category"
+          },
+          {
+            "id": "authors"
+          }
+        ]
+      },
+      "_id": "view:note"
+    },
+    "view:note/:id": {
+      "component": "NoteDetails",
+      "config": {
+        "topForm": [
+          "date",
+          "warningLevel",
+          "category",
+          "authors",
+          "attachment"
+        ],
+        "bottomForm": [
+          "relatedEntities"
+        ]
+      },
+      "_id": "view:note/:id"
+    },
+    "view:child": {
+      "component": "EntityList",
+      "config": {
+        "entityType": "Child",
+        "columns": [
+          {
+            "viewComponent": "EntityBlock",
+            "label": "Name",
+            "id": "name"
+          },
+          {
+            "viewComponent": "DisplayAge",
+            "label": "Age",
+            "id": "age",
+            "additional": "dateOfBirth"
+          },
+          {
+            "viewComponent": "DisplayText",
+            "label": "Class",
+            "id": "schoolClass"
+          },
+          {
+            "viewComponent": "DisplayEntity",
+            "label": "School",
+            "id": "schoolId",
+            "additional": "School",
+            "noSorting": true
+          }
+        ],
+        "columnGroups": {
+          "default": "Basic Info",
+          "mobile": "Short Overview (mobile)",
+          "groups": [
+            {
+              "name": "Basic Info",
+              "columns": [
+                "projectNumber",
+                "name",
+                "age",
+                "gender",
+                "schoolClass",
+                "schoolId"
+              ]
+            },
+            {
+              "name": "Status",
+              "columns": [
+                "projectNumber",
+                "name",
+                "riskStatus",
+                "admissionDate",
+                "dropoutDate",
+                "dropoutType"
+              ]
+            },
+            {
+              "name": "Short Overview (mobile)",
+              "columns": [
+                "projectNumber",
+                "name",
+                "age"
+              ]
+            }
+          ]
+        },
+        "filters": [
+          {
+            "id": "riskStatus"
+          },
+          {
+            "id": "schoolId",
+            "type": "School",
+            "label": "School"
+          }
+        ],
+        "loaderMethod": "ChildrenService"
+      },
+      "_id": "view:child"
+    },
+    "view:child/:id": {
+      "component": "EntityDetails",
+      "config": {
+        "entityType": "Child",
+        "panels": [
+          {
+            "title": "Basic Information",
+            "components": [
+              {
+                "title": "",
+                "component": "Form",
+                "config": {
+                  "fieldGroups": [
+                    {
+                      "fields": [
+                        "photo"
+                      ]
+                    },
+                    {
+                      "fields": [
+                        "name",
+                        "projectNumber",
+                        "admissionDate",
+                        "riskStatus"
+                      ],
+                      "header": "Personal Information"
+                    },
+                    {
+                      "fields": [
+                        "email",
+                        "phone",
+                        "address"
+                      ],
+                      "header": "Contact Details"
+                    },
+                    {
+                      "fields": [
+                        "gender",
+                        "dateOfBirth",
+                        "birth_certificate",
+                        "motherTongue"
+                      ],
+                      "header": "Demographics"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "title": "Education",
+            "components": [
+              {
+                "title": "School History",
+                "component": "ChildSchoolOverview",
+                "config": {
+                  "single": true,
+                  "columns": [
+                    {
+                      "id": "start",
+                      "visibleFrom": "sm"
+                    },
+                    {
+                      "id": "end",
+                      "visibleFrom": "sm"
+                    },
+                    "schoolId",
+                    "schoolClass",
+                    "result"
+                  ]
+                }
+              },
+              {
+                "title": "Literacy Test Results",
+                "component": "RelatedEntities",
+                "config": {
+                  "entityType": "Aser",
+                  "property": "child",
+                  "columns": [
+                    {
+                      "id": "date",
+                      "visibleFrom": "xs"
+                    },
+                    {
+                      "id": "math",
+                      "visibleFrom": "xs"
+                    },
+                    {
+                      "id": "english",
+                      "visibleFrom": "xs"
+                    },
+                    {
+                      "id": "hindi",
+                      "visibleFrom": "md"
+                    },
+                    {
+                      "id": "bengali",
+                      "visibleFrom": "md"
+                    },
+                    {
+                      "id": "remarks",
+                      "visibleFrom": "md"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "title": "Attendance",
+            "components": [
+              {
+                "title": "",
+                "component": "GroupedChildAttendance"
+              }
+            ]
+          },
+          {
+            "title": "Notes & Tasks",
+            "components": [
+              {
+                "title": "",
+                "component": "NotesRelatedToEntity"
+              },
+              {
+                "title": "Tasks",
+                "component": "TodosRelatedToEntity"
+              }
+            ]
+          },
+          {
+            "title": "Educational Materials",
+            "components": [
+              {
+                "title": "",
+                "component": "RelatedEntitiesWithSummary",
+                "config": {
+                  "entityType": "EducationalMaterial",
+                  "property": "child",
+                  "columns": [
+                    {
+                      "id": "date",
+                      "visibleFrom": "xs"
+                    },
+                    {
+                      "id": "materialType",
+                      "visibleFrom": "xs"
+                    },
+                    {
+                      "id": "materialAmount",
+                      "visibleFrom": "md"
+                    },
+                    {
+                      "id": "description",
+                      "visibleFrom": "md"
+                    }
+                  ],
+                  "summaries": {
+                    "countProperty": "materialAmount",
+                    "groupBy": "materialType",
+                    "total": true,
+                    "average": false
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "title": "Exit & Dropout",
+            "components": [
+              {
+                "title": "",
+                "component": "Form",
+                "config": {
+                  "fieldGroups": [
+                    {
+                      "fields": [
+                        "dropoutDate"
+                      ]
+                    },
+                    {
+                      "fields": [
+                        "dropoutType"
+                      ]
+                    },
+                    {
+                      "fields": [
+                        "dropoutRemarks"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "_id": "view:child/:id"
+    },
+    "entity:EducationalMaterial": {
+      "label": "Educational Material",
+      "labelPlural": "Educational Materials",
+      "attributes": {
+        "child": {
+          "dataType": "entity",
+          "additional": "Child",
+          "entityReferenceRole": "composite"
+        },
+        "date": {
+          "dataType": "date",
+          "label": "Date",
+          "defaultValue": {
+            "mode": "dynamic",
+            "config": {
+              "value": "$now"
+            }
+          }
+        },
+        "materialType": {
+          "label": "Material",
+          "dataType": "configurable-enum",
+          "additional": "materials",
+          "validators": {
+            "required": true
+          }
+        },
+        "materialAmount": {
+          "dataType": "number",
+          "label": "Amount",
+          "defaultValue": {
+            "mode": "static",
+            "config": {
+              "value": 1
+            }
+          },
+          "validators": {
+            "required": true
+          }
+        },
+        "description": {
+          "dataType": "string",
+          "label": "Description"
+        }
+      }
+    },
+    "entity:RecurringActivity": {
+      "toStringAttributes": [
+        "title"
+      ],
+      "label": "Activity",
+      "labelPlural": "Activities",
+      "icon": "calendar-days",
+      "color": "#00838F",
+      "route": "recurring-activity",
+      "attributes": {
+        "title": {
+          "dataType": "string",
+          "label": "Title",
+          "validators": {
+            "required": true
+          }
+        },
+        "type": {
+          "label": "Type",
+          "dataType": "configurable-enum",
+          "additional": "interaction-type"
+        },
+        "status": {
+          "label": "Status of activity",
+          "description": "This status can be used to automatically update participants' status also.",
+          "dataType": "configurable-enum",
+          "additional": "activity-status"
+        },
+        "participants": {
+          "label": "Participants",
+          "dataType": "entity",
+          "isArray": true,
+          "additional": "Child"
+        },
+        "assignedTo": {
+          "label": "Assigned user(s)",
+          "dataType": "entity",
+          "isArray": true,
+          "additional": "User"
+        }
+      }
+    },
+    "view:recurring-activity": {
+      "component": "EntityList",
+      "config": {
+        "entityType": "RecurringActivity",
+        "columns": [
+          "title",
+          "type",
+          "status",
+          "assignedTo"
+        ],
+        "exportConfig": [
+          {
+            "label": "Title",
+            "query": "title"
+          },
+          {
+            "label": "Type",
+            "query": "type"
+          },
+          {
+            "label": "Assigned users",
+            "query": "assignedTo"
+          }
+        ]
+      },
+      "_id": "view:attendance/recurring-activity"
+    },
+    "view:recurring-activity/:id": {
+      "component": "EntityDetails",
+      "config": {
+        "entityType": "RecurringActivity",
+        "panels": [
+          {
+            "title": "Basic Information",
+            "components": [
+              {
+                "component": "Form",
+                "config": {
+                  "fieldGroups": [
+                    {
+                      "fields": [
+                        "title"
+                      ]
+                    },
+                    {
+                      "fields": [
+                        "type",
+                        "status"
+                      ]
+                    },
+                    {
+                      "fields": [
+                        "assignedTo"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "title": "Participants",
+            "components": [
+              {
+                "component": "Form",
+                "config": {
+                  "fieldGroups": [
+                    {
+                      "fields": [
+                        "participants"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "title": "Events & Attendance",
+            "components": [
+              {
+                "component": "ActivityAttendanceSection"
+              }
+            ]
+          }
+        ]
+      },
+      "_id": "view:attendance/recurring-activity/:id"
+    },
+    "view:report": {
+      "component": "Reporting",
+      "_id": "view:report"
+    },
+    "entity:Child": {
+      "label": "Student",
+      "labelPlural": "Students",
+      "toStringAttributes": [
+        "name"
+      ],
+      "toBlockDetailsAttributes": {
+        "title": "name",
+        "image": "photo",
+        "fields": [
+          "phone",
+          "schoolId",
+          "schoolClass"
+        ]
+      },
+      "icon": "child",
+      "color": "#1565C0",
+      "hasPII": true,
+      "attributes": {
+        "name": {
+          "dataType": "string",
+          "label": "Name",
+          "validators": {
+            "required": true
+          }
+        },
+        "projectNumber": {
+          "dataType": "string",
+          "label": "Student ID",
+          "labelShort": "ID",
+          "description": "A unique ID for internal use of the organization",
+          "searchable": true,
+          "anonymize": "retain"
+        },
+        "dateOfBirth": {
+          "dataType": "date-with-age",
+          "label": "Date of birth",
+          "labelShort": "DoB",
+          "anonymize": "retain-anonymized"
+        },
+        "gender": {
+          "dataType": "configurable-enum",
+          "label": "Gender",
+          "additional": "genders",
+          "anonymize": "retain"
+        },
+        "admissionDate": {
+          "dataType": "date-only",
+          "label": "Admission",
+          "anonymize": "retain-anonymized"
+        },
+        "riskStatus": {
+          "dataType": "configurable-enum",
+          "label": "Risk Status",
+          "additional": "riskStatus"
+        },
+        "dropoutDate": {
+          "dataType": "date-only",
+          "label": "Dropout Date",
+          "anonymize": "retain-anonymized"
+        },
+        "dropoutType": {
+          "dataType": "string",
+          "label": "Dropout Type",
+          "anonymize": "retain"
+        },
+        "dropoutRemarks": {
+          "dataType": "string",
+          "label": "Dropout remarks"
+        },
+        "photo": {
+          "dataType": "photo",
+          "label": "Photo"
+        },
+        "phone": {
+          "dataType": "string",
+          "label": "Phone Number"
+        },
+        "address": {
+          "dataType": "location",
+          "label": "Address"
+        },
+        "health_bloodGroup": {
+          "dataType": "string",
+          "label": "Blood Group"
+        },
+        "motherTongue": {
+          "dataType": "string",
+          "label": "Mother Tongue",
+          "description": "The primary language spoken at home"
+        },
+        "birth_certificate": {
+          "dataType": "file",
+          "label": "Birth certificate",
+          "additional": {
+            "acceptedFileTypes": ".pdf"
+          }
+        },
+        "email": {
+          "dataType": "email",
+          "label": "Email"
+        }
+      }
+    },
+    "entity:School": {
+      "toStringAttributes": [
+        "name"
+      ],
+      "icon": "university",
+      "label": "Partner",
+      "labelPlural": "Partners",
+      "color": "#9E9D24",
+      "attributes": {
+        "name": {
+          "dataType": "string",
+          "label": "Name",
+          "validators": {
+            "required": true
+          }
+        },
+        "privateSchool": {
+          "dataType": "boolean",
+          "label": "Private School"
+        },
+        "language": {
+          "dataType": "string",
+          "label": "Language"
+        },
+        "address": {
+          "dataType": "location",
+          "label": "Address"
+        },
+        "phone": {
+          "dataType": "string",
+          "label": "Phone Number"
+        },
+        "timing": {
+          "dataType": "string",
+          "label": "School Timing"
+        },
+        "remarks": {
+          "dataType": "string",
+          "label": "Remarks"
+        },
+        "website": {
+          "dataType": "url",
+          "label": "Website"
+        },
+        "contactPerson": {
+          "dataType": "entity",
+          "additional": "User",
+          "label": "Contact Person"
+        }
+      }
+    },
+    "view:school": {
+      "component": "EntityList",
+      "config": {
+        "entityType": "School",
+        "columns": [
+          "name",
+          {
+            "id": "DisplayParticipantsCount",
+            "viewComponent": "DisplayParticipantsCount",
+            "label": "Children"
+          },
+          "privateSchool",
+          "language",
+          "website"
+        ],
+        "filters": [
+          {
+            "id": "privateSchool"
+          },
+          {
+            "id": "contactPerson"
+          }
+        ]
+      },
+      "_id": "view:school"
+    },
+    "view:school/:id": {
+      "component": "EntityDetails",
+      "config": {
+        "entityType": "School",
+        "panels": [
+          {
+            "title": "Basic Information",
+            "components": [
+              {
+                "title": "",
+                "component": "Form",
+                "config": {
+                  "fieldGroups": [
+                    {
+                      "fields": [
+                        "name",
+                        "privateSchool"
+                      ]
+                    },
+                    {
+                      "fields": [
+                        "address",
+                        "phone",
+                        "website"
+                      ]
+                    },
+                    {
+                      "fields": [
+                        "language",
+                        "timing"
+                      ]
+                    },
+                    {
+                      "fields": [
+                        "contactPerson",
+                        "remarks"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "title": "Students",
+            "components": [
+              {
+                "title": "",
+                "component": "ChildSchoolOverview"
+              }
+            ]
+          },
+          {
+            "title": "Activities",
+            "components": [
+              {
+                "title": "",
+                "component": "ActivitiesOverview"
+              }
+            ]
+          }
+        ]
+      },
+      "_id": "view:school/:id"
+    },
+    "entity:User": {
+      "toStringAttributes": [
+        "firstname",
+        "lastname"
+      ],
+      "icon": "user",
+      "label": "Staff Member",
+      "labelPlural": "Staff Members",
+      "hasPII": true,
+      "attributes": {
+        "firstname": {
+          "dataType": "string",
+          "label": "First Name"
+        },
+        "lastname": {
+          "dataType": "string",
+          "label": "Last Name"
+        },
+        "phone": {
+          "dataType": "string",
+          "label": "Contact Number"
+        },
+        "role": {
+          "dataType": "string",
+          "label": "Role",
+          "description": "Current role in the organisation"
+        },
+        "dateOfJoining": {
+          "dataType": "date-only",
+          "label": "Date of Joining"
+        }
+      }
+    },
+    "view:user": {
+      "component": "EntityList",
+      "config": {
+        "entityType": "User",
+        "columns": [
+          "firstname",
+          "lastname",
+          "phone",
+          "role"
+        ],
+        "filters": [
+          {
+            "id": "role"
+          }
+        ]
+      },
+      "permittedUserRoles": [
+        "admin_app"
+      ],
+      "_id": "view:user"
+    },
+    "view:user/:id": {
+      "component": "EntityDetails",
+      "config": {
+        "entityType": "User",
+        "panels": [
+          {
+            "title": "User Information",
+            "components": [
+              {
+                "title": "",
+                "component": "Form",
+                "config": {
+                  "fieldGroups": [
+                    {
+                      "fields": [
+                        "firstname",
+                        "lastname"
+                      ]
+                    },
+                    {
+                      "fields": [
+                        "phone"
+                      ]
+                    },
+                    {
+                      "fields": [
+                        "role",
+                        "dateOfJoining"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "title": "Responsible for",
+            "components": [
+              {
+                "title": "Contact Person for Partners",
+                "component": "RelatedEntities",
+                "config": {
+                  "entityType": "School",
+                  "columns": [
+                    {
+                      "id": "name"
+                    },
+                    {
+                      "id": "remarks"
+                    },
+                    {
+                      "id": "website"
+                    }
+                  ]
+                }
+              },
+              {
+                "title": "Managing Activities ",
+                "component": "RelatedEntities",
+                "config": {
+                  "entityType": "RecurringActivity",
+                  "columns": [
+                    {
+                      "id": "title"
+                    },
+                    {
+                      "id": "type"
+                    },
+                    {
+                      "id": "status"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "_id": "view:user/:id"
+    },
+    "entity:Aser": {
+      "label": "Literacy Test",
+      "labelPlural": "Literacy Tests",
+      "hasPII": true,
+      "attributes": {
+        "child": {
+          "dataType": "entity",
+          "additional": "Child",
+          "entityReferenceRole": "composite"
+        },
+        "date": {
+          "dataType": "date",
+          "label": "Date",
+          "defaultValue": {
+            "mode": "dynamic",
+            "config": {
+              "value": "$now"
+            }
+          },
+          "anonymize": "retain-anonymized"
+        },
+        "hindi": {
+          "label": "Hindi",
+          "dataType": "configurable-enum",
+          "additional": "reading-levels"
+        },
+        "bengali": {
+          "label": "Bengali",
+          "dataType": "configurable-enum",
+          "additional": "reading-levels"
+        },
+        "english": {
+          "label": "English",
+          "dataType": "configurable-enum",
+          "additional": "reading-levels"
+        },
+        "math": {
+          "label": "Math",
+          "dataType": "configurable-enum",
+          "additional": "math-levels"
+        },
+        "remarks": {
+          "dataType": "string",
+          "label": "Remarks"
+        }
+      }
+    },
+    "entity:ChildSchoolRelation": {
+      "hasPII": true,
+      "attributes": {
+        "childId": {
+          "dataType": "entity",
+          "additional": "Child",
+          "entityReferenceRole": "composite",
+          "validators": {
+            "required": true
+          },
+          "anonymize": "retain",
+          "label": "Child"
+        },
+        "schoolId": {
+          "dataType": "entity",
+          "additional": "School",
+          "entityReferenceRole": "aggregate",
+          "validators": {
+            "required": true
+          },
+          "anonymize": "retain",
+          "label": "School"
+        },
+        "schoolClass": {
+          "dataType": "string",
+          "label": "Class",
+          "anonymize": "retain"
+        },
+        "start": {
+          "dataType": "date-only",
+          "label": "Start date",
+          "description": "The date a child joins a school",
+          "anonymize": "retain"
+        },
+        "end": {
+          "dataType": "date-only",
+          "label": "End date",
+          "description": "The date of a child leaving the school",
+          "anonymize": "retain"
+        },
+        "result": {
+          "dataType": "percentage",
+          "label": "Result",
+          "validators": {
+            "min": 0,
+            "max": 100
+          }
+        }
+      }
+    },
+    "entity:Event": {
+      "toStringAttributes": [
+        "subject"
+      ],
+      "label": "Event",
+      "labelPlural": "Events",
+      "icon": "calendar-day",
+      "hasPII": true,
+      "attributes": {
+        "date": {
+          "label": "Date",
+          "dataType": "date-only",
+          "defaultValue": {
+            "mode": "dynamic",
+            "config": {
+              "value": "$now"
+            }
+          },
+          "anonymize": "retain"
+        },
+        "participants": {
+          "label": "Participants",
+          "dataType": "attendance",
+          "isArray": true,
+          "additional": {
+            "participant": {
+              "dataType": "entity",
+              "additional": [
+                "Child",
+                "User"
+              ]
+            }
+          },
+          "anonymize": "retain"
+        },
+        "subject": {
+          "dataType": "string",
+          "label": "Title"
+        },
+        "text": {
+          "dataType": "long-text",
+          "label": "Notes"
+        },
+        "authors": {
+          "label": "Team involved",
+          "dataType": "entity",
+          "isArray": true,
+          "additional": "User",
+          "defaultValue": {
+            "mode": "dynamic",
+            "config": {
+              "value": "$current_user"
+            }
+          },
+          "anonymize": "retain"
+        },
+        "category": {
+          "label": "Category",
+          "dataType": "configurable-enum",
+          "additional": "interaction-type",
+          "anonymize": "retain"
+        },
+        "attachment": {
+          "label": "Attachment",
+          "dataType": "file"
+        },
+        "parentActivity": {
+          "label": "Parent Activity",
+          "dataType": "entity",
+          "additional": "RecurringActivity",
+          "anonymize": "retain"
+        }
+      }
+    },
+    "view:event": {
+      "component": "EntityList",
+      "config": {
+        "entityType": "Event",
+        "columns": [
+          "date",
+          "subject",
+          "category",
+          "authors",
+          "participants"
+        ],
+        "filters": [
+          {
+            "id": "category"
+          }
+        ]
+      },
+      "_id": "view:event"
+    },
+    "view:event/:id": {
+      "component": "EntityDetails",
+      "config": {
+        "entityType": "Event",
+        "panels": [
+          {
+            "title": "Details",
+            "components": [
+              {
+                "component": "Form",
+                "config": {
+                  "fieldGroups": [
+                    {
+                      "fields": [
+                        "date",
+                        "subject",
+                        "category",
+                        "authors",
+                        "text",
+                        "attachment"
+                      ]
+                    },
+                    {
+                      "fields": [
+                        "participants",
+                        "parentActivity"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "_id": "view:event/:id"
+    }
+  }
+}

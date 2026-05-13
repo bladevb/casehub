@@ -1,0 +1,33 @@
+{
+  "_id": "ConfigurableEnum:attendance-status",
+  "values": [
+    {
+      "id": "PRESENT",
+      "shortName": "P",
+      "label": "Present",
+      "color": "#c8e6c9",
+      "countAs": "PRESENT"
+    },
+    {
+      "id": "ABSENT",
+      "shortName": "A",
+      "label": "Absent",
+      "color": "#ff8a65",
+      "countAs": "ABSENT"
+    },
+    {
+      "id": "LATE",
+      "shortName": "L",
+      "label": "Late",
+      "color": "#ffecb3",
+      "countAs": "PRESENT"
+    },
+    {
+      "id": "EXCUSED",
+      "shortName": "E",
+      "label": "Excused",
+      "color": "#d7ccc8",
+      "countAs": "IGNORE"
+    }
+  ]
+}

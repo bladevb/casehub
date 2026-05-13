@@ -1,0 +1,17 @@
+<app-entities-table
+  [entityType]="entityCtr"
+  [records]="data"
+  [filter]="filter"
+  [customColumns]="_columns"
+  [columnsToDisplay]="columnsToDisplay"
+  [newRecordFactory]="createNewRecordFactory()"
+  [showInactive]="showInactive"
+  [clickMode]="clickMode"
+  [editable]="editable"
+></app-entities-table>
+
+<app-custom-form-link-button
+  [linkedEntity]="entity"
+  [formEntityType]="entityCtr"
+>
+</app-custom-form-link-button>

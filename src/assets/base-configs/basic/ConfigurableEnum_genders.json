@@ -1,0 +1,17 @@
+{
+  "_id": "ConfigurableEnum:genders",
+  "values": [
+    {
+      "id": "M",
+      "label": "Male"
+    },
+    {
+      "id": "F",
+      "label": "Female"
+    },
+    {
+      "id": "X",
+      "label": "Non-binary / third gender"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+@use "variables/colors";
+
+.notification-list-header {
+  position: sticky;
+  top: 0px;
+  background-color: colors.$background;
+}
+
+.notification-title {
+  font-weight: 700;
+  margin: 0px;
+}
+
+.no-notification-text {
+  color: colors.$inactive;
+}
+
+.notification-panel-header {
+  padding: 8px 10px;
+}
+
+.notification-list-body {
+  overflow-y: auto;
+}
+
+.notification-panel {
+  width: auto;
+  max-height: 90vh;
+}
+
+.no-notification-message {
+  text-align: center;
+  padding: 24px;
+}
+
+.no-notification-icon {
+  font-size: 56px;
+  margin-bottom: 20px;
+  color: colors.$inactive;
+}
+
+::ng-deep .mat-mdc-menu-panel {
+  min-width: 310px !important;
+
+  .mat-mdc-menu-item-text {
+    white-space: nowrap !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

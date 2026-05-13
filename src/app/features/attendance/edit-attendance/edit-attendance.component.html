@@ -1,0 +1,133 @@
+@if (!compact) {
+  <div>
+    <!-- Desktop view: display the information as table -->
+    <table class="table">
+      @for (item of formControl.value ?? []; track item.participant) {
+        <tr>
+          <td>
+            @if (!formControl.disabled) {
+              <button
+                class="remove-btn"
+                type="button"
+                (click)="removeParticipant(item.participant)"
+                matTooltip="Remove participant"
+                i18n-matTooltip
+              >
+                <fa-icon icon="xmark"></fa-icon>
+              </button>
+            }
+          </td>
+
+          <td class="participant-name">
+            <app-entity-block [entityId]="item.participant"></app-entity-block>
+          </td>
+
+          <td>
+            <mat-form-field class="margin-small">
+              <app-edit-configurable-enum
+                [formControl]="getStatusControl(item.participant)"
+                [formFieldConfig]="statusFieldConfig"
+              ></app-edit-configurable-enum>
+            </mat-form-field>
+          </td>
+
+          <td class="full-width">
+            <mat-form-field class="adjust-top margin-small">
+              <mat-label i18n>Remarks</mat-label>
+              <input
+                #inputElement
+                matInput
+                name="remarks"
+                type="text"
+                [value]="item.remarks"
+                (input)="
+                  updateAttendanceValue(
+                    item.participant,
+                    'remarks',
+                    inputElement.value
+                  )
+                "
+                [disabled]="formControl.disabled"
+              />
+            </mat-form-field>
+          </td>
+        </tr>
+      }
+      @if (!formControl.disabled) {
+        <tr>
+          <td colspan="4">
+            <ng-container *ngTemplateOutlet="addParticipant"></ng-container>
+          </td>
+        </tr>
+      }
+    </table>
+  </div>
+} @else {
+  <div class="attendance-blocks">
+    <!-- Mobile view / smaller screen: display the information using a flex-layout -->
+    @for (item of formControl.value; track item.participant) {
+      <mat-card class="attendance-item mat-elevation-z1 margin-bottom-small">
+        <mat-card-content>
+          <div class="attendance-item--header margin-bottom-regular">
+            <app-entity-block [entityId]="item.participant"></app-entity-block>
+            @if (!formControl.disabled) {
+              <button
+                type="button"
+                mat-icon-button
+                (click)="removeParticipant(item.participant)"
+                class="mobile-remove-item"
+                matTooltip="Remove participant"
+                i18n-matTooltip
+              >
+                <fa-icon icon="xmark"></fa-icon>
+              </button>
+            }
+          </div>
+
+          <div class="attendance-item--content">
+            <mat-form-field class="margin-small">
+              <mat-label i18n="Attendance Status field label">Status</mat-label>
+              <app-edit-configurable-enum
+                [formControl]="getStatusControl(item.participant)"
+                [formFieldConfig]="statusFieldConfig"
+              ></app-edit-configurable-enum>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label i18n>Remarks</mat-label>
+              <input
+                #inputElement
+                matInput
+                name="remarks"
+                type="text"
+                [value]="item.remarks"
+                (input)="
+                  updateAttendanceValue(
+                    item.participant,
+                    'remarks',
+                    inputElement.value
+                  )
+                "
+                [disabled]="formControl.disabled"
+              />
+            </mat-form-field>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    }
+    @if (!formControl.disabled) {
+      <ng-container *ngTemplateOutlet="addParticipant"></ng-container>
+    }
+  </div>
+}
+
+<ng-template #addParticipant>
+  <mat-form-field>
+    <mat-label i18n>Add participant</mat-label>
+    <app-edit-entity
+      [formControl]="addParticipantControl"
+      [formFieldConfig]="participantFieldConfig"
+      [showEntities]="false"
+      [additionalFilter]="participantFilter()"
+    ></app-edit-entity>
+  </mat-form-field>
+</ng-template>

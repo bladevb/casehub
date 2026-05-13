@@ -1,0 +1,15 @@
+<div style="padding: 16px">
+  <div style="margin-bottom: 32px">
+    <p i18n>
+      You can create some quick access links to your most-used features.
+    </p>
+
+    <app-menu-item-list-editor
+      [items]="menuItems"
+      [allowEntityLinks]="false"
+      [allowSubMenu]="false"
+      containerId="shortcuts-container"
+      (itemsChange)="onMenuItemsChange($event)"
+    ></app-menu-item-list-editor>
+  </div>
+</div>

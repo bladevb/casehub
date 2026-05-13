@@ -1,0 +1,141 @@
+import { ComponentFixture, TestBed } from "@angular/core/testing";
+
+import { DateRangeFilterComponent } from "./date-range-filter.component";
+import { MatDialog } from "@angular/material/dialog";
+import { MatNativeDateModule } from "@angular/material/core";
+import { NoopAnimationsModule } from "@angular/platform-browser/animations";
+import { defaultDateFilters } from "./date-range-filter-panel/date-range-filter-panel.component";
+import moment from "moment";
+import { DateFilter } from "app/core/filter/filters/dateFilter";
+import { EMPTY_FILTER_OPTION_KEY } from "app/core/filter/filters/filters";
+
+describe("DateRangeFilterComponent", () => {
+  let component: DateRangeFilterComponent<any>;
+  let fixture: ComponentFixture<DateRangeFilterComponent<any>>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [MatNativeDateModule, NoopAnimationsModule],
+      providers: [{ provide: MatDialog, useValue: null }],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(DateRangeFilterComponent);
+    component = fixture.componentInstance;
+
+    fixture.componentRef.setInput(
+      "filterConfig",
+      new DateFilter<any>("test", "test label", []),
+    );
+
+    fixture.detectChanges();
+  });
+
+  it("should create", () => {
+    expect(component).toBeTruthy();
+  });
+
+  it("should set the correct date filter when a new option is selected", () => {
+    const dateFilter = new DateFilter("test", "Test", defaultDateFilters);
+
+    dateFilter.selectedOptionValues = ["9"];
+    fixture.componentRef.setInput("filterConfig", dateFilter);
+    expect(component.filterConfig().getFilter()).toEqual({});
+
+    vi.setSystemTime(moment("2023-05-18").toDate());
+    dateFilter.selectedOptionValues = ["0"];
+    fixture.componentRef.setInput("filterConfig", dateFilter);
+    let expectedDataFilter = {
+      test: {
+        $gte: "2023-05-18",
+        $lte: "2023-05-18",
+      },
+    };
+    expect(component.filterConfig().getFilter()).toEqual(expectedDataFilter);
+
+    dateFilter.selectedOptionValues = ["1"];
+    fixture.componentRef.setInput("filterConfig", dateFilter);
+    expectedDataFilter = {
+      test: {
+        $gte: "2023-05-14",
+        $lte: "2023-05-20",
+      },
+    };
+    expect(component.filterConfig().getFilter()).toEqual(expectedDataFilter);
+
+    dateFilter.selectedOptionValues = [];
+    fixture.componentRef.setInput("filterConfig", dateFilter);
+    expect(component.filterConfig().getFilter()).toEqual({});
+    vi.useRealTimers();
+  });
+
+  it("should set the correct date filter when inputting a specific date range via the URL", () => {
+    const dateFilter = new DateFilter("test", "test", []);
+
+    dateFilter.selectedOptionValues = ["1", "2", "3"];
+    fixture.componentRef.setInput("filterConfig", dateFilter);
+    expect(component.filterConfig().getFilter()).toEqual({});
+
+    dateFilter.selectedOptionValues = [];
+    fixture.componentRef.setInput("filterConfig", dateFilter);
+    expect(component.filterConfig().getFilter()).toEqual({});
+
+    dateFilter.selectedOptionValues = ["2022-9-18", ""];
+    fixture.componentRef.setInput("filterConfig", dateFilter);
+    let testFilter: {
+      $gte?: string;
+      $lte?: string;
+    } = { $gte: "2022-09-18" };
+    let expectedDateFilter = {
+      test: testFilter,
+    };
+    expect(component.filterConfig().getFilter()).toEqual(expectedDateFilter);
+
+    dateFilter.selectedOptionValues = ["", "2023-01-3"];
+    fixture.componentRef.setInput("filterConfig", dateFilter);
+    testFilter = { $lte: "2023-01-03" };
+    expectedDateFilter = {
+      test: testFilter,
+    };
+    expect(component.filterConfig().getFilter()).toEqual(expectedDateFilter);
+
+    dateFilter.selectedOptionValues = ["2022-9-18", "2023-01-3"];
+    fixture.componentRef.setInput("filterConfig", dateFilter);
+    testFilter = {
+      $gte: "2022-09-18",
+      $lte: "2023-01-03",
+    };
+    expectedDateFilter = {
+      test: testFilter,
+    };
+    expect(component.filterConfig().getFilter()).toEqual(expectedDateFilter);
+
+    dateFilter.selectedOptionValues = [EMPTY_FILTER_OPTION_KEY];
+    fixture.componentRef.setInput("filterConfig", dateFilter);
+    expect(component.filterConfig().getFilter()).toEqual({
+      $or: [{ test: undefined }, { test: null }, { test: "" }],
+    });
+  });
+
+  it("should set the correct date filter when changing the date range manually", () => {
+    fixture.componentRef.setInput(
+      "filterConfig",
+      new DateFilter("test", "test", []),
+    );
+    component.fromDate.set(moment("2021-10-28").toDate());
+    component.toDate.set(moment("2024-02-12").toDate());
+
+    component.dateChangedManually();
+
+    expect(component.filterConfig().selectedOptionValues).toEqual([
+      "2021-10-28",
+      "2024-02-12",
+    ]);
+    let expectedDataFilter = {
+      test: {
+        $gte: "2021-10-28",
+        $lte: "2024-02-12",
+      },
+    };
+    expect(component.filterConfig().getFilter()).toEqual(expectedDataFilter);
+  });
+});

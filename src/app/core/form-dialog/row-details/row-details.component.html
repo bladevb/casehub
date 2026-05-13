@@ -1,0 +1,38 @@
+<app-dialog-close mat-dialog-close></app-dialog-close>
+
+<mat-dialog-content>
+  <div class="flex-column gap-regular">
+    <app-entity-archived-info [entity]="data.entity"></app-entity-archived-info>
+
+    @if (form) {
+      <app-entity-form
+        [fieldGroups]="fieldGroups"
+        [entity]="data.entity"
+        [form]="form"
+      >
+      </app-entity-form>
+    }
+
+    @for (col of viewOnlyColumns; track col.id) {
+      <div>
+        <app-pill
+          [matTooltip]="col.description"
+          [style.background-color]="tempEntity.getColor()"
+          class="mat-body-strong"
+        >
+          <app-entity-field-view
+            [field]="col"
+            [entity]="tempEntity"
+            showLabel="inline"
+          ></app-entity-field-view>
+        </app-pill>
+      </div>
+    }
+  </div>
+</mat-dialog-content>
+
+@if (form) {
+  <mat-dialog-actions>
+    <app-dialog-buttons [form]="form" [entity]="data.entity" />
+  </mat-dialog-actions>
+}

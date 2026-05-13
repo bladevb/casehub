@@ -1,0 +1,6 @@
+<div
+  (click)="openLinkIfDisabled()"
+  [class.clickable]="formControl.disabled && formControl.value"
+>
+  <input [formControl]="formControl" matInput type="url" />
+</div>

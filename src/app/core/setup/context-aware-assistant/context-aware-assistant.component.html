@@ -1,0 +1,66 @@
+<div class="flex-column gap-regular full-height-container">
+  <div i18n>Hi there! Need help setting up or using the application?</div>
+
+  <div i18n>
+    I am here to assist you. We are working on making this assistant more and
+    more interactive and aware of your system.
+  </div>
+
+  <div class="important-message" i18n>
+    Use the tabs and context menu above to access tools like the Setup Wizard.
+  </div>
+
+  <div class="user-guides-block important-message" i18n>
+    Find help and user guides in our
+    <a
+      href="https://chatwoot.help/hc//en"
+      target="_blank"
+      rel="noopener noreferrer"
+      >Support Center</a
+    >.
+  </div>
+
+  @if (isSaaS) {
+    @if (isUserSupportEnabled) {
+      <div i18n>
+        If you have any technical questions or problems, don't hesitate to
+        contact us at
+        <a href="mailto:support@.app">support&#64;.app</a
+        >. Our support team is happy to help!
+      </div>
+    } @else {
+      <div i18n>
+        Your current subscription plan does not include personal user support.
+      </div>
+    }
+  }
+
+  <div i18n>
+    You can also discuss your questions and ideas with 's
+    <a
+      href="https://github.com//casehub/discussions"
+      target="_blank"
+      rel="noopener noreferrer"
+      >open source Community</a
+    >.
+  </div>
+
+  <div class="align-end">
+    <!-- Spacer to move remaining content to bottom -->
+  </div>
+
+  @if (isMockMode) {
+    <div class="margin-top-large" i18n>
+      You are currently using the temporary "Demo Mode". All changes will be
+      reset after closing or reloading the page.
+    </div>
+  }
+
+  @if (isDemoMode) {
+    <div class="action-button flex-row">
+      <button mat-stroked-button class="flex-grow" (click)="restartDemo()" i18n>
+        Restart demo with different use case
+      </button>
+    </div>
+  }
+</div>

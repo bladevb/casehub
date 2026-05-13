@@ -1,0 +1,520 @@
+import type { Mock } from "vitest";
+
+import { PouchDatabase } from "./pouch-database";
+import {
+  LoginStateSubject,
+  SyncStateSubject,
+} from "../../session/session-type";
+import { LoginState } from "../../session/session-states/login-state.enum";
+import { Subject } from "rxjs";
+import { SyncState } from "../../session/session-states/sync-state.enum";
+import { SyncedPouchDatabase } from "./synced-pouch-database";
+import { NotAvailableOfflineError } from "../../session/not-available-offline.error";
+
+describe("SyncedPouchDatabase", () => {
+  let service: SyncedPouchDatabase;
+
+  let mockAuthService: any;
+  let mockNavigator;
+  let mockSyncStateSubject: SyncStateSubject;
+  let loginState: LoginStateSubject;
+  let mockAlertService: { addDanger: Mock };
+  let mockCorruptionRecovery: { handleKnownMultiTabCorruption: Mock };
+
+  beforeEach(() => {
+    mockAuthService = {
+      login: vi.fn(),
+      addAuthHeader: vi.fn(),
+    };
+    mockNavigator = { onLine: true };
+    mockSyncStateSubject = new SyncStateSubject();
+    loginState = new LoginStateSubject();
+    mockAlertService = {
+      addDanger: vi.fn(),
+    };
+    mockCorruptionRecovery = {
+      handleKnownMultiTabCorruption: vi.fn(),
+    };
+
+    service = new SyncedPouchDatabase(
+      "unit-test-db",
+      mockAuthService,
+      mockSyncStateSubject,
+      mockNavigator,
+      loginState,
+      undefined,
+      mockAlertService as any,
+    );
+  });
+
+  /**
+   * ensure the interval for sync is stopped at end of test to avoid errors.
+   * Somehow this does not work in afterEach().
+   */
+  async function stopPeriodicTimer() {
+    service.liveSyncEnabled = false;
+    await vi.advanceTimersByTimeAsync(service.SYNC_INTERVAL + 500);
+  }
+
+  it("should be created", () => {
+    expect(service).toBeTruthy();
+  });
+
+  /**
+   * Create a mock sync handler that mimics PouchDB's sync return value
+   * (a thenable event emitter).
+   */
+  function mockSyncHandler(result: any = {}, shouldReject = false): any {
+    const handler = {
+      on: vi.fn().mockReturnThis(),
+      then(onFulfilled, onRejected) {
+        const promise = shouldReject
+          ? Promise.reject(result)
+          : Promise.resolve(result);
+        return promise.then(onFulfilled, onRejected);
+      },
+      catch(onRejected) {
+        return this.then(undefined, onRejected);
+      },
+    };
+    return handler;
+  }
+
+  /**
+   * Set up a mocked db and localDb for tests and override the TestBed service provider.
+   */
+  function mockPouchDatabaseService(): {
+    mockLocalDb: any;
+    db: PouchDatabase;
+  } {
+    mockSyncStateSubject.next(SyncState.UNSYNCED);
+    const mockLocalDb = {
+      sync: vi.fn().mockReturnValue(mockSyncHandler()),
+      info: vi.fn().mockResolvedValue({ doc_count: 5 }),
+    };
+
+    const db = service;
+    vi.spyOn(db, "getPouchDB").mockReturnValue(mockLocalDb as any);
+    vi.spyOn(db, "getPouchDBOnceReady").mockResolvedValue(mockLocalDb as any);
+    return { mockLocalDb, db };
+  }
+
+  it("should restart the sync if it fails at one point", async () => {
+    vi.useFakeTimers();
+    try {
+      const { mockLocalDb } = mockPouchDatabaseService();
+
+      loginState.next(LoginState.LOGGED_IN);
+
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(mockLocalDb.sync).toHaveBeenCalled();
+
+      mockLocalDb.sync.mockClear();
+      mockLocalDb.sync.mockReturnValue(
+        mockSyncHandler("sync request server error", true),
+      );
+      await vi.advanceTimersByTimeAsync(service.SYNC_INTERVAL);
+      expect(mockLocalDb.sync).toHaveBeenCalled();
+      // expect no errors thrown in service
+
+      // continue sync intervals
+      mockLocalDb.sync.mockClear();
+      mockLocalDb.sync.mockReturnValue(mockSyncHandler());
+      await vi.advanceTimersByTimeAsync(service.SYNC_INTERVAL);
+      expect(mockLocalDb.sync).toHaveBeenCalled();
+
+      await stopPeriodicTimer();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("should sync immediately when local db has changes", async () => {
+    vi.useFakeTimers();
+    try {
+      const { mockLocalDb, db } = mockPouchDatabaseService();
+      const mockChanges = new Subject();
+      vi.spyOn(db, "changes").mockReturnValue(mockChanges);
+
+      loginState.next(LoginState.LOGGED_IN);
+
+      service.liveSync();
+
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(mockLocalDb.sync).toHaveBeenCalled();
+      mockLocalDb.sync.mockClear();
+      expect(mockLocalDb.sync).not.toHaveBeenCalled();
+
+      // simulate local doc written
+      mockChanges.next({});
+      await vi.advanceTimersByTimeAsync(500); // sync has a short debounce time
+      expect(mockLocalDb.sync).toHaveBeenCalled();
+
+      await stopPeriodicTimer();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("should skip sync calls when offline", async () => {
+    vi.useFakeTimers();
+    try {
+      const { mockLocalDb } = mockPouchDatabaseService();
+
+      mockNavigator.onLine = false;
+
+      service.liveSync();
+
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(mockLocalDb.sync).not.toHaveBeenCalled();
+
+      mockNavigator.onLine = true;
+      await vi.advanceTimersByTimeAsync(service.SYNC_INTERVAL);
+      expect(mockLocalDb.sync).toHaveBeenCalled();
+
+      await stopPeriodicTimer();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("should not show fallback popup for known multi-tab IndexedDB sync errors", async () => {
+    const { mockLocalDb } = mockPouchDatabaseService();
+    mockLocalDb.sync.mockReturnValue(
+      mockSyncHandler(
+        new Error(
+          "Database has a global failure ConstraintError: Unable to add key to index 'seq': at least one key does not satisfy the uniqueness requirements.",
+        ),
+        true,
+      ),
+    );
+
+    await expect(service.sync()).rejects.toBeTruthy();
+    await expect(service.sync()).rejects.toBeTruthy();
+
+    expect(mockAlertService.addDanger).not.toHaveBeenCalled();
+  });
+
+  it("should use configured recovery callback for known multi-tab sync errors", async () => {
+    const serviceWithCallback = new SyncedPouchDatabase(
+      "unit-test-db",
+      mockAuthService,
+      mockSyncStateSubject,
+      mockNavigator,
+      loginState,
+      undefined,
+      mockAlertService as any,
+      mockCorruptionRecovery as any,
+    );
+
+    const mockLocalDb = {
+      sync: vi
+        .fn()
+        .mockReturnValue(
+          mockSyncHandler(
+            new Error(
+              "Database has a global failure ConstraintError: Unable to add key to index 'seq': at least one key does not satisfy the uniqueness requirements.",
+            ),
+            true,
+          ),
+        ),
+      info: vi.fn().mockResolvedValue({ doc_count: 5 }),
+    };
+    vi.spyOn(serviceWithCallback, "getPouchDB").mockReturnValue(
+      mockLocalDb as any,
+    );
+    vi.spyOn(serviceWithCallback, "getPouchDBOnceReady").mockResolvedValue(
+      mockLocalDb as any,
+    );
+
+    await expect(serviceWithCallback.sync()).rejects.toBeTruthy();
+
+    expect(
+      mockCorruptionRecovery.handleKnownMultiTabCorruption,
+    ).toHaveBeenCalledTimes(1);
+    expect(mockAlertService.addDanger).not.toHaveBeenCalled();
+  });
+
+  it("should use configured recovery callback for known multi-tab put errors", async () => {
+    const serviceWithCallback = new SyncedPouchDatabase(
+      "unit-test-db",
+      mockAuthService,
+      mockSyncStateSubject,
+      mockNavigator,
+      loginState,
+      undefined,
+      mockAlertService as any,
+      mockCorruptionRecovery as any,
+    );
+
+    vi.spyOn(
+      serviceWithCallback as any,
+      "getPouchDBOnceReady",
+    ).mockResolvedValue({
+      put: vi
+        .fn()
+        .mockRejectedValue(
+          new Error(
+            "Database has a global failure ConstraintError: Unable to add key to index 'seq': at least one key does not satisfy the uniqueness requirements.",
+          ),
+        ),
+    } as any);
+
+    await expect(
+      serviceWithCallback.put({ _id: "Child:1" }),
+    ).rejects.toBeTruthy();
+    expect(
+      mockCorruptionRecovery.handleKnownMultiTabCorruption,
+    ).toHaveBeenCalledTimes(1);
+  });
+
+  it("should use configured recovery callback for known multi-tab query errors", async () => {
+    const serviceWithCallback = new SyncedPouchDatabase(
+      "unit-test-db",
+      mockAuthService,
+      mockSyncStateSubject,
+      mockNavigator,
+      loginState,
+      undefined,
+      mockAlertService as any,
+      mockCorruptionRecovery as any,
+    );
+
+    vi.spyOn(
+      serviceWithCallback as any,
+      "getPouchDBOnceReady",
+    ).mockResolvedValue({
+      query: vi
+        .fn()
+        .mockRejectedValue(
+          new Error(
+            "Database has a global failure ConstraintError: Unable to add key to index 'seq': at least one key does not satisfy the uniqueness requirements.",
+          ),
+        ),
+    } as any);
+
+    await expect(
+      serviceWithCallback.query("index/byField", {}),
+    ).rejects.toBeTruthy();
+    expect(
+      mockCorruptionRecovery.handleKnownMultiTabCorruption,
+    ).toHaveBeenCalledTimes(1);
+  });
+
+  it("should not start additional syncs while a previous sync is still running", async () => {
+    vi.useFakeTimers();
+    try {
+      const LONG_SYNC_TIME = 100000;
+
+      const { mockLocalDb } = mockPouchDatabaseService();
+      mockLocalDb.sync.mockImplementation(() => {
+        const handler = mockSyncHandler();
+        handler.then = (onFulfilled, onRejected) => {
+          const promise = new Promise((r) => setTimeout(r, LONG_SYNC_TIME));
+          return promise.then(onFulfilled, onRejected);
+        };
+        return handler;
+      });
+
+      service.liveSync();
+
+      await vi.advanceTimersByTimeAsync(service.SYNC_INTERVAL);
+      expect(mockLocalDb.sync).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(service.SYNC_INTERVAL);
+      expect(mockLocalDb.sync).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(LONG_SYNC_TIME);
+      expect(mockLocalDb.sync).toHaveBeenCalledTimes(2);
+
+      // stop periodic timer:
+      service.liveSyncEnabled = false;
+      await vi.advanceTimersByTimeAsync(LONG_SYNC_TIME);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("should emit changes from the remoteDatabase changes feed if in remote-only mode", async () => {
+    vi.useFakeTimers();
+    try {
+      // Initialize service in remote-only mode by passing null as dbName
+      service.init(null);
+      await vi.advanceTimersByTimeAsync(0);
+
+      // Create a spy on the remoteDatabase to simulate changes
+      const remoteChanges = new Subject();
+      const remoteDatabase = service["remoteDatabase"];
+      vi.spyOn(remoteDatabase, "changes").mockReturnValue(remoteChanges);
+
+      // Set up a spy to capture emitted changes
+      const changesSpy = vi.fn();
+      service.changes().subscribe(changesSpy);
+      await vi.advanceTimersByTimeAsync(0);
+
+      // Emit a change from the remote database
+      const mockChange = { id: "test-doc", seq: 1 };
+      remoteChanges.next(mockChange);
+      await vi.advanceTimersByTimeAsync(0);
+
+      // Verify the change was forwarded to the service's changes feed
+      expect(changesSpy).toHaveBeenCalledWith(mockChange);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("should trigger one full sync run without checkpoints", async () => {
+    const syncSpy = vi.spyOn(service, "sync").mockResolvedValue({} as any);
+    vi.spyOn(service, "isInRemoteOnlyMode", "get").mockReturnValue(false);
+
+    await service.resetSync();
+
+    expect(syncSpy).toHaveBeenCalledWith({ checkpoint: false });
+  });
+
+  it("should skip resetSync if only remote", async () => {
+    const syncSpy = vi.spyOn(service, "sync").mockResolvedValue({} as any);
+    vi.spyOn(service, "isInRemoteOnlyMode", "get").mockReturnValue(true);
+
+    await service.resetSync();
+
+    expect(syncSpy).not.toHaveBeenCalled();
+  });
+
+  it("ensureSynced should resolve without syncing in remote-only mode", async () => {
+    const syncSpy = vi.spyOn(service, "sync").mockResolvedValue({} as any);
+    vi.spyOn(service, "isInRemoteOnlyMode", "get").mockReturnValue(true);
+
+    await service.ensureSynced();
+
+    expect(syncSpy).not.toHaveBeenCalled();
+  });
+
+  it("ensureSynced should throw NotAvailableOfflineError when offline", async () => {
+    vi.spyOn(service, "sync").mockResolvedValue({} as any);
+    vi.spyOn(service, "isInRemoteOnlyMode", "get").mockReturnValue(false);
+    mockNavigator.onLine = false;
+
+    await expect(service.ensureSynced()).rejects.toThrowError(
+      NotAvailableOfflineError,
+    );
+  });
+
+  it("ensureSynced should call sync when online and not remote-only", async () => {
+    const syncSpy = vi.spyOn(service, "sync").mockImplementation(async () => {
+      service["syncState"].next(SyncState.COMPLETED);
+      return {} as any;
+    });
+    vi.spyOn(service, "isInRemoteOnlyMode", "get").mockReturnValue(false);
+    mockNavigator.onLine = true;
+
+    await service.ensureSynced();
+
+    expect(syncSpy).toHaveBeenCalled();
+  });
+
+  it("ensureSynced should throw NotAvailableOfflineError when sync ends UNSYNCED", async () => {
+    const syncSpy = vi.spyOn(service, "sync").mockImplementation(async () => {
+      service["syncState"].next(SyncState.UNSYNCED);
+      return {} as any;
+    });
+    vi.spyOn(service, "isInRemoteOnlyMode", "get").mockReturnValue(false);
+    mockNavigator.onLine = true;
+
+    await expect(service.ensureSynced()).rejects.toThrowError(
+      NotAvailableOfflineError,
+    );
+    expect(syncSpy).toHaveBeenCalled();
+  });
+
+  describe("purgeDocsWithLostPermissions", () => {
+    let purgeSpy: Mock;
+
+    beforeEach(() => {
+      const mockLocalDb = {
+        name: "unit-test-db",
+        sync: vi.fn().mockReturnValue(mockSyncHandler()),
+        info: vi.fn().mockResolvedValue({ doc_count: 5 }),
+      };
+      service["pouchDB"] = mockLocalDb as any;
+      vi.spyOn(service, "getPouchDB").mockReturnValue(mockLocalDb as any);
+      vi.spyOn(service, "getPouchDBOnceReady").mockResolvedValue(
+        mockLocalDb as any,
+      );
+      purgeSpy = vi.spyOn(service, "purge").mockResolvedValue(true);
+    });
+
+    it("should purge local docs reported in lostPermissions after sync", async () => {
+      vi.spyOn(
+        service["remoteDatabase"],
+        "collectAndClearLostPermissions",
+      ).mockReturnValue(["Child:1", "School:2"]);
+
+      await service.sync();
+
+      expect(purgeSpy).toHaveBeenCalledWith("Child:1");
+      expect(purgeSpy).toHaveBeenCalledWith("School:2");
+    });
+
+    it("should not purge anything if no permissions were lost", async () => {
+      vi.spyOn(
+        service["remoteDatabase"],
+        "collectAndClearLostPermissions",
+      ).mockReturnValue([]);
+
+      await service.sync();
+
+      expect(purgeSpy).not.toHaveBeenCalled();
+    });
+
+    it("should skip gracefully if purge returns false (doc not found locally)", async () => {
+      purgeSpy.mockResolvedValue(false);
+      vi.spyOn(
+        service["remoteDatabase"],
+        "collectAndClearLostPermissions",
+      ).mockReturnValue(["Child:missing"]);
+
+      await expect(service.sync()).resolves.not.toThrow();
+    });
+
+    it("should continue purging remaining docs if one fails", async () => {
+      purgeSpy.mockImplementation((id: string) =>
+        id === "Child:1"
+          ? Promise.reject(new Error("unexpected"))
+          : Promise.resolve(true),
+      );
+      vi.spyOn(
+        service["remoteDatabase"],
+        "collectAndClearLostPermissions",
+      ).mockReturnValue(["Child:1", "School:2"]);
+
+      await service.sync();
+
+      expect(purgeSpy).toHaveBeenCalledWith("Child:1");
+      expect(purgeSpy).toHaveBeenCalledWith("School:2");
+    });
+
+    it("should skip purge and lost-permission tracking on first sync", async () => {
+      const firstSyncDb = {
+        sync: vi.fn().mockReturnValue(mockSyncHandler()),
+        info: vi.fn().mockResolvedValue({ doc_count: 0 }),
+      };
+      vi.spyOn(service, "getPouchDB").mockReturnValue(firstSyncDb as any);
+      vi.spyOn(service, "getPouchDBOnceReady").mockResolvedValue(
+        firstSyncDb as any,
+      );
+      const collectSpy = vi.spyOn(
+        service["remoteDatabase"],
+        "collectAndClearLostPermissions",
+      );
+
+      await service.sync();
+
+      expect(purgeSpy).not.toHaveBeenCalled();
+      expect(collectSpy).not.toHaveBeenCalled();
+      // tracking should be re-enabled for subsequent syncs
+      expect(service["remoteDatabase"].trackLostPermissions).toBe(true);
+    });
+  });
+});

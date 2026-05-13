@@ -1,0 +1,74 @@
+<div
+  class="defaultvalue-container padding-regular margin-bottom-small"
+  [class.disabled]="formControl.disabled"
+>
+  <form [formGroup]="prefilledValueSettings">
+    <div formArrayName="prefilledValue">
+      @for (
+        fieldGroup of prefilledValues.controls;
+        track $index;
+        let i = $index
+      ) {
+        <div
+          [formGroupName]="i"
+          class="flex-row flex-wrap align-center gap-regular padding-regular margin-top-regular mat-elevation-z2 container"
+        >
+          <div class="flex-row align-center">
+            <mat-form-field class="full-width-field">
+              <mat-label i18n>Field</mat-label>
+              <app-entity-field-select
+                [entityType]="entityConstructor"
+                formControlName="field"
+              />
+            </mat-form-field>
+            <app-help-button
+              text="Select a field for which you want to set a default value."
+              i18n-text
+            ></app-help-button>
+          </div>
+          @if (fieldGroup.get("field").value) {
+            <div class="flex-grow">
+              <div class="full-width-field">
+                <app-admin-default-value
+                  formControlName="defaultValue"
+                  [entityType]="entityConstructor"
+                  [entitySchemaField]="
+                    getSchemaField(fieldGroup.get('field').value)
+                  "
+                ></app-admin-default-value>
+              </div>
+            </div>
+          }
+          <button
+            mat-icon-button
+            [disabled]="formControl.disabled"
+            (click)="removePrefilledFields(i)"
+            matTooltip="Remove default value"
+            i18n-matTooltip
+          >
+            <fa-icon icon="trash"></fa-icon>
+          </button>
+        </div>
+      }
+    </div>
+  </form>
+
+  <div class="add-new-defaultvalue-field">
+    <button
+      mat-stroked-button
+      class="add-new-defaultvalue-button"
+      color="accent"
+      (click)="addPrefilledFields()"
+      [disabled]="formControl.disabled || prefilledValues.invalid"
+      matTooltip="Add a fixed value for another field"
+      i18n-matTooltip
+    >
+      <fa-icon
+        aria-label="add element"
+        icon="plus-circle"
+        class="standard-icon-with-text"
+      ></fa-icon>
+      <span i18n>Add pre-filled value</span>
+    </button>
+  </div>
+</div>

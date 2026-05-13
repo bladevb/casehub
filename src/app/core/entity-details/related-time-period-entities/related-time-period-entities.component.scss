@@ -1,0 +1,7 @@
+@use "variables/sizes";
+@use "variables/colors";
+
+.hint-badge {
+  background-color: colors.$primary;
+  margin-bottom: sizes.$regular;
+}

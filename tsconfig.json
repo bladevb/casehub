@@ -1,0 +1,55 @@
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "outDir": "./dist/out-tsc",
+    "baseUrl": "src",
+    "strict": false,
+    "noImplicitOverride": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "sourceMap": true,
+    "declaration": false,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "moduleResolution": "bundler",
+    "importHelpers": true,
+    "useDefineForClassFields": false,
+    "target": "ESNext",
+    "module": "ESNext",
+    "resolveJsonModule": true,
+    "lib": [
+      "ES2023",
+      "dom"
+    ],
+    "types": [
+      "vitest/globals",
+      "node"
+    ],
+    "paths": {
+      "#src/*": [
+        "./*"
+      ],
+      "stream": [
+        "./node_modules/stream-browserify"
+      ],
+      "process": [
+        "./node_modules/process"
+      ],
+      "util": [
+        "./node_modules/util"
+      ],
+      "assert": [
+        "./node_modules/assert"
+      ]
+    }
+  },
+  "exclude": [
+    "e2e"
+  ],
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true,
+    "strictTemplates": true
+  }
+}

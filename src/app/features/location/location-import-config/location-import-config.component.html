@@ -1,0 +1,16 @@
+@if (showLookupWarning()) {
+  <fa-icon
+    icon="triangle-exclamation"
+    class="lookup-warning-icon"
+    matTooltip="Large import: address lookups may be slow or fail. Consider skipping lookups below."
+    i18n-matTooltip
+  ></fa-icon>
+}
+
+<mat-checkbox
+  [ngModel]="skipLookup()"
+  (ngModelChange)="onToggle($event)"
+  i18n="import - location - skip address lookup checkbox"
+>
+  Skip address lookup
+</mat-checkbox>

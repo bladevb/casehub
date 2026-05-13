@@ -1,0 +1,24 @@
+<mat-card
+  appBorderHighlight
+  [borderClass]="'border-' + warningLevel()"
+  class="main-card"
+>
+  <mat-card-header>
+    <mat-card-title>{{ event().entity.toString() }}</mat-card-title>
+  </mat-card-header>
+  <mat-card-content class="text-secondary">
+    <fa-icon icon="child"></fa-icon>
+    {{ attendance().length }}
+    <span i18n>participants</span>
+
+    @if (!isRecurring() && event().date) {
+      <span class="sep">/</span>
+      <fa-icon icon="calendar"></fa-icon>
+      {{ event().date | customDate: "shortDate" }}
+    }
+
+    @if (extraFieldValue()) {
+      <span class="sep">/</span>{{ extraFieldValue() }}
+    }
+  </mat-card-content>
+</mat-card>

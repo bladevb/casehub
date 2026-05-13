@@ -1,0 +1,44 @@
+<app-hint-box i18n>
+  You can edit how users will see the list of all records of this type. Drag and
+  drop filters and change table columns in this preview. The editor below
+  closely resembles how the list will look for users later.
+  <br />
+  To create new fields, use the "Details View" section.
+</app-hint-box>
+
+<app-view-title [disableBackButton]="true" [displayInPlace]="true">
+  {{ entityConstructor.labelPlural }}
+</app-view-title>
+
+<div>
+  <app-admin-list-manager
+    [items]="filters"
+    [additionalFields]="config?.columns"
+    [entityType]="entityConstructor"
+    templateType="filter"
+    fieldLabel="Add Filter:"
+    i18n-fieldLabel
+    (idsChange)="updateFilters($event)"
+  ></app-admin-list-manager>
+
+  <div class="mat-elevation-z1">
+    <app-admin-tabs
+      [tabs]="config?.columnGroups?.groups"
+      [newTabFactory]="newColumnGroupFactory"
+    >
+      <ng-template
+        [appAdminTabTemplate]="config?.columnGroups?.groups"
+        let-item
+      >
+        <app-admin-list-manager
+          [items]="item.columns"
+          [additionalFields]="config?.columns"
+          [entityType]="entityConstructor"
+          fieldLabel="Drag & drop table column headers. Add columns:"
+          i18n-fieldLabel
+          (idsChange)="updateColumns($event, item)"
+        ></app-admin-list-manager>
+      </ng-template>
+    </app-admin-tabs>
+  </div>
+</div>

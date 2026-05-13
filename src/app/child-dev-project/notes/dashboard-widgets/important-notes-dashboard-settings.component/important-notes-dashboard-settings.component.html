@@ -1,0 +1,15 @@
+<div style="padding: 16px">
+  <mat-form-field>
+    <mat-label>{{ warningLevelsFieldConfig?.label }}</mat-label>
+    <app-edit-configurable-enum
+      [formControl]="warningLevelsForm"
+      [formFieldConfig]="warningLevelsFieldConfig"
+    >
+    </app-edit-configurable-enum>
+    @if (warningLevelsForm.errors) {
+      <mat-error>
+        <app-error-hint [form]="warningLevelsForm"></app-error-hint>
+      </mat-error>
+    }
+  </mat-form-field>
+</div>

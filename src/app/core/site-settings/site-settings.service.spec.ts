@@ -1,0 +1,137 @@
+import { TestBed, waitForAsync } from "@angular/core/testing";
+
+import { SiteSettingsService } from "./site-settings.service";
+import { EntityMapperService } from "../entity/entity-mapper/entity-mapper.service";
+import {
+  mockEntityMapperProvider,
+  MockEntityMapperService,
+} from "../entity/entity-mapper/mock-entity-mapper-service";
+import { SiteSettings } from "./site-settings";
+import { Title } from "@angular/platform-browser";
+import { availableLocales } from "../language/languages";
+import { ConfigurableEnumModule } from "../basic-datatypes/configurable-enum/configurable-enum.module";
+import { EntityAbility } from "../permissions/ability/entity-ability";
+import { CoreTestingModule } from "../../utils/core-testing.module";
+
+describe("SiteSettingsService", () => {
+  let service: SiteSettingsService;
+  let entityMapper: MockEntityMapperService;
+
+  beforeEach(waitForAsync(() => {
+    localStorage.clear();
+
+    TestBed.configureTestingModule({
+      imports: [CoreTestingModule, ConfigurableEnumModule],
+      providers: [...mockEntityMapperProvider(), EntityAbility],
+    });
+    service = TestBed.inject(SiteSettingsService);
+
+    entityMapper = TestBed.inject(
+      EntityMapperService,
+    ) as MockEntityMapperService;
+  }));
+
+  afterEach(() => {
+    localStorage.removeItem(service.SITE_SETTINGS_LOCAL_STORAGE_KEY);
+  });
+
+  it("should be created", () => {
+    expect(service).toBeTruthy();
+  });
+
+  it("should only publish changes if property has changed", () => {
+    const titleSpy = vi.spyOn(TestBed.inject(Title), "setTitle");
+    const settings = new SiteSettings();
+    settings.siteName = undefined;
+    entityMapper.add(settings);
+
+    expect(titleSpy).not.toHaveBeenCalled();
+
+    settings.displayLanguageSelect = false;
+    entityMapper.add(settings);
+
+    expect(titleSpy).not.toHaveBeenCalled();
+
+    settings.siteName = "New name";
+    entityMapper.add(settings);
+
+    expect(titleSpy).toHaveBeenCalled();
+
+    titleSpy.mockClear();
+    settings.displayLanguageSelect = true;
+    entityMapper.add(settings);
+
+    expect(titleSpy).not.toHaveBeenCalled();
+
+    settings.displayLanguageSelect = false;
+    settings.siteName = "Another new name";
+    entityMapper.add(settings);
+
+    expect(titleSpy).toHaveBeenCalled();
+  });
+
+  function expectStyleSetProperty(siteSettingsProperty, cssVariable, value) {
+    vi.spyOn(document.documentElement.style, "setProperty");
+
+    entityMapper.add(SiteSettings.create({ [siteSettingsProperty]: value }));
+
+    expect(document.documentElement.style.setProperty).toHaveBeenCalledWith(
+      cssVariable,
+      value,
+    );
+  }
+
+  it("should set font family once defined", () => {
+    expectStyleSetProperty("font", "--font-family", "comic sans");
+  });
+
+  it("should update the color palette if a color is changed", () => {
+    expectStyleSetProperty("primary", "--primary-50", "#ffffff");
+  });
+
+  it("should store any settings update in localStorage", async () => {
+    vi.useFakeTimers();
+    try {
+      const localStorageSetItemSpy = vi.spyOn(Storage.prototype, "setItem");
+
+      const settings = SiteSettings.create({
+        siteName: "test",
+        defaultLanguage: availableLocales.values[0],
+      });
+
+      entityMapper.save(settings);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(localStorageSetItemSpy).toHaveBeenCalledWith(
+        service.SITE_SETTINGS_LOCAL_STORAGE_KEY,
+        expect.any(String),
+      );
+      expect(vi.mocked(localStorageSetItemSpy).mock.lastCall[1]).toMatch(
+        `"siteName":"${settings.siteName}"`,
+      );
+      expect(vi.mocked(localStorageSetItemSpy).mock.lastCall[1]).toMatch(
+        `"defaultLanguage":"${settings.defaultLanguage.id}"`,
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("should init settings from localStorage during startup", async () => {
+    vi.useFakeTimers();
+    try {
+      const settings = SiteSettings.create({ siteName: "local storage test" });
+      const localStorageGetItemSpy = vi.spyOn(Storage.prototype, "getItem");
+      localStorageGetItemSpy.mockReturnValue(JSON.stringify(settings));
+
+      const titleSpy = vi.spyOn(TestBed.inject(Title), "setTitle");
+
+      service.init();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(titleSpy).toHaveBeenCalledWith(settings.siteName);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

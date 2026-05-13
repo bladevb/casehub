@@ -1,0 +1,269 @@
+import { inject, Injectable } from "@angular/core";
+import { Entity } from "../../entity/model/entity";
+import {
+  ImportDataChange,
+  ImportExistingSettings,
+  ImportMetadata,
+  ImportSettings,
+} from "../import-metadata";
+import { EntityMapperService } from "../../entity/entity-mapper/entity-mapper.service";
+import { EntitySchemaService } from "../../entity/schema/entity-schema.service";
+import { Logging } from "../../logging/logging.service";
+
+/**
+ * Import data to update existing records
+ * (extending the basic `ImportService`)
+ */
+@Injectable({
+  providedIn: "root",
+})
+export class ImportExistingService {
+  static readonly MULTIPLE_MATCHING_ENTITIES_KEY = "_multipleMatchingEntities";
+
+  private readonly entityMapper = inject(EntityMapperService);
+  private readonly schemaService = inject(EntitySchemaService);
+
+  /**
+   * If a matching existing entity is found, return that with the imported data applied to it.
+   * @param importEntities The newly generated entity from the import data
+   * @param importSettings
+   */
+  async applyExistingEntitiesIfApplicable(
+    importEntities: Entity[],
+    importSettings: ImportSettings,
+  ): Promise<Entity[]> {
+    const mappedFields = this.getMappedPropertyNames(
+      importSettings.columnMapping,
+    );
+    const matchFields = this.getMatchingFields(importSettings, mappedFields);
+    if (matchFields.length === 0) {
+      return importEntities;
+    }
+
+    const existingEntities = await this.entityMapper.loadType(
+      importSettings.entityType,
+    );
+
+    return importEntities.map((entity) =>
+      this.applyToExistingEntityIfApplicable(
+        entity,
+        existingEntities,
+        mappedFields,
+        matchFields,
+        importSettings.importExisting ?? {},
+      ),
+    );
+  }
+
+  private getMappedPropertyNames(
+    columnMapping: ImportSettings["columnMapping"],
+  ): string[] {
+    return (columnMapping ?? [])
+      .filter((m) => !!m.propertyName)
+      .map((m) => m.propertyName);
+  }
+
+  private getMatchingFields(
+    importSettings: ImportSettings,
+    mappedFields: string[],
+  ): string[] {
+    if (
+      !importSettings.importExisting?.matchExistingByFields ||
+      mappedFields.length === 0
+    ) {
+      return [];
+    }
+
+    return importSettings.importExisting.matchExistingByFields.filter((field) =>
+      mappedFields.includes(field),
+    );
+  }
+
+  private applyToExistingEntityIfApplicable(
+    importEntity: Entity,
+    existingEntities: Entity[],
+    mappedFields: string[],
+    matchFields: string[],
+    importExisting: ImportExistingSettings,
+  ): Entity {
+    const matchingEntities = this.findMatchingExistingEntities(
+      importEntity,
+      existingEntities,
+      matchFields,
+      importExisting,
+    );
+
+    if (matchingEntities.length === 0) {
+      return importEntity;
+    }
+    if (matchingEntities.length > 1) {
+      // multiple matches found - cannot decide which one to update
+      importEntity[ImportExistingService.MULTIPLE_MATCHING_ENTITIES_KEY] =
+        matchingEntities.map((e) => e.getId());
+      Logging.debug(
+        "ImportExistingService: Multiple matching entities found",
+        importEntity,
+        matchingEntities,
+      );
+      return importEntity;
+    }
+    const matchingEntity = matchingEntities[0];
+
+    const importUndo = this.buildImportUndo(
+      matchingEntity,
+      importEntity,
+      mappedFields,
+    );
+    this.applyImportedValues(matchingEntity, importEntity, mappedFields);
+    matchingEntity["_importUndo"] = importUndo;
+    return matchingEntity;
+  }
+
+  private buildImportUndo(
+    existingEntity: Entity,
+    importEntity: Entity,
+    mappedFields: string[],
+  ): ImportDataChange {
+    const undo: ImportDataChange = {};
+    for (const key of mappedFields) {
+      const schemaField = existingEntity.getSchema().get(key);
+      undo[key] = {
+        previousValue: this.schemaService.valueToDatabaseFormat(
+          existingEntity[key],
+          schemaField,
+        ),
+        importedValue: this.schemaService.valueToDatabaseFormat(
+          importEntity[key],
+          schemaField,
+        ),
+      };
+    }
+    return undo;
+  }
+
+  private applyImportedValues(
+    existingEntity: Entity,
+    importEntity: Entity,
+    mappedFields: string[],
+  ): void {
+    for (const key of mappedFields) {
+      existingEntity[key] = importEntity[key];
+    }
+  }
+
+  private findMatchingExistingEntities(
+    importEntity: Entity,
+    existingEntities: Entity[],
+    matchFields: string[],
+    importExisting: ImportExistingSettings,
+  ): Entity[] {
+    const rawImportEntity =
+      this.schemaService.transformEntityToDatabaseFormat(importEntity);
+
+    return existingEntities.filter((e) =>
+      this.entityMatchesImport(e, rawImportEntity, matchFields, importExisting),
+    );
+  }
+
+  private entityMatchesImport(
+    existingEntity: Entity,
+    rawImportEntity: any,
+    matchFields: string[],
+    importExisting: ImportExistingSettings,
+  ): boolean {
+    let hasAtLeastOneNonEmptyMatch = false;
+
+    const allFieldsMatch = matchFields.every((field) => {
+      // Compare the "database formats" (to match complex values like dates)
+      const schemaField = existingEntity.getSchema().get(field);
+      const rawExistingValue = this.schemaService.valueToDatabaseFormat(
+        existingEntity[field],
+        schemaField,
+      );
+      const rawImportValue = rawImportEntity[field];
+
+      const comparison = this.compareFieldValues(
+        rawExistingValue,
+        rawImportValue,
+        importExisting,
+      );
+
+      if (comparison === "match") {
+        hasAtLeastOneNonEmptyMatch = true;
+      }
+      return comparison === "match" || comparison === "skip";
+    });
+
+    return allFieldsMatch && hasAtLeastOneNonEmptyMatch;
+  }
+
+  private compareFieldValues(
+    existingValue: any,
+    importValue: any,
+    importExisting: ImportExistingSettings,
+  ): "match" | "no-match" | "skip" {
+    const existingIsEmpty = this.isEmptyImportValue(existingValue);
+    const importIsEmpty = this.isEmptyImportValue(importValue);
+
+    // If both values are empty, ignore this field for matching
+    if (existingIsEmpty && importIsEmpty) {
+      return "skip";
+    }
+
+    if (!importExisting.strictMatching) {
+      // For strings, use case-insensitive comparison
+      if (
+        typeof existingValue === "string" &&
+        typeof importValue === "string"
+      ) {
+        return existingValue.toLowerCase() === importValue.toLowerCase()
+          ? "match"
+          : "no-match";
+      }
+    }
+
+    return existingValue === importValue ? "match" : "no-match";
+  }
+
+  getImportHistoryForUpdatedEntities(
+    savedEntities: Entity[],
+    settings: ImportSettings,
+  ) {
+    return savedEntities
+      .filter((e) => e["_importUndo"])
+      .map((e) => ({ id: e.getId(), importDataChanges: e["_importUndo"] }));
+  }
+
+  async undoImport(item: ImportMetadata) {
+    const reverts = (item.updatedEntities ?? []).map(async (updated) => {
+      const entity = await this.entityMapper.load(
+        item.config.entityType,
+        updated.id,
+      );
+      for (const [field, changes] of Object.entries(
+        updated.importDataChanges,
+      )) {
+        const fieldSchema = entity.getSchema().get(field);
+        if (
+          this.schemaService.valueToDatabaseFormat(
+            entity[field],
+            fieldSchema,
+          ) === changes.importedValue
+        ) {
+          // only revert back if the value has not been changed manually in the meantime
+          entity[field] = this.schemaService.valueToEntityFormat(
+            changes.previousValue,
+            fieldSchema,
+          );
+        }
+      }
+      await this.entityMapper.save(entity);
+    });
+
+    await Promise.all(reverts);
+  }
+
+  private isEmptyImportValue(value: any): boolean {
+    return value === null || value === undefined || value === "";
+  }
+}

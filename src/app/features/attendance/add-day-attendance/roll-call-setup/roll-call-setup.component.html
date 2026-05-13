@@ -1,0 +1,91 @@
+<app-view-title
+  i18n="
+    Record Attendance|Title when recording the attendance at a particular stage
+    (e.g. selecting the event, recording it)
+  "
+>
+  Record Attendance
+</app-view-title>
+
+<div class="top-control">
+  <mat-form-field>
+    <mat-label
+      i18n="
+        Event-Record label|Record an event for a particular date that is to be
+        inputted
+      "
+      >Date
+    </mat-label>
+    <input
+      matInput
+      #dateField="ngModel"
+      [ngModel]="date()"
+      (ngModelChange)="date.set($event)"
+      required
+      [matDatepicker]="datePicker"
+    />
+    <mat-datepicker-toggle
+      matIconSuffix
+      [for]="datePicker"
+      angulartics2On="click"
+      angularticsCategory="Record Attendance"
+      angularticsAction="select_date"
+    ></mat-datepicker-toggle>
+    <mat-datepicker #datePicker></mat-datepicker>
+  </mat-form-field>
+
+  @if (activeEvents().length >= FILTER_VISIBLE_THRESHOLD) {
+    <app-filter
+      class="flex-row flex-wrap gap-small"
+      [filterConfig]="filterConfig()"
+      [entityType]="entityType()"
+      [entities]="entityList()"
+      [onlyShowRelevantFilterOptions]="true"
+      (filterObjChange)="filterExistingEvents($event)"
+    ></app-filter>
+  }
+</div>
+
+@if (eventsResource.isLoading()) {
+  <div class="process-spinner">
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  </div>
+} @else {
+  <div class="cards-list">
+    @for (event of filteredEvents(); track event.entity.getId()) {
+      <app-activity-card
+        class="pointer"
+        [event]="event"
+        (click)="selectEvent(event)"
+      >
+      </app-activity-card>
+    }
+  </div>
+}
+
+<div class="padding-top-regular gap-regular flex-row">
+  <button
+    mat-stroked-button
+    (click)="showingAll() ? showLess() : showMore()"
+    angulartics2On="click"
+    angularticsCategory="Record Attendance"
+    angularticsAction="show_more"
+    class="padding-right-small"
+  >
+    @if (showingAll()) {
+      <span i18n="Show less entries of a list"> Show less </span>
+    } @else {
+      <span i18n="Show more entries of a list"> Show more </span>
+    }
+  </button>
+  <button
+    i18n="Not listed|Allows to create a new event"
+    mat-button
+    (click)="createOneTimeEvent()"
+    angulartics2On="click"
+    angularticsCategory="Record Attendance"
+    angularticsAction="create_onetime_event"
+  >
+    My event is not listed ...
+  </button>
+</div>

@@ -1,0 +1,13 @@
+mat-form-field {
+  flex-grow: 1;
+  max-width: 500px;
+  min-width: min(240px, 100vw);
+}
+
+.config-button {
+  max-width: 240px;
+}
+
+.lookup-warning-icon {
+  color: #f57c00;
+}

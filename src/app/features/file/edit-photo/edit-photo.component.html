@@ -1,0 +1,43 @@
+<div class="photo-container">
+  <img [src]="imgPath" alt="Image" class="image" (click)="openPopup()" />
+
+  <div
+    class="img-controls"
+    [matTooltipDisabled]="!(formControl.enabled && !navigator.onLine)"
+    matTooltip="Changes to files are not possible offline."
+    i18n-matTooltip
+  >
+    @if (formControl.value && formControl.enabled) {
+      <button
+        type="button"
+        mat-icon-button
+        (click)="delete()"
+        i18n-matTooltip="Tooltip remove file"
+        matTooltip="Remove file"
+        [disabled]="!navigator.onLine"
+      >
+        <fa-icon icon="xmark"></fa-icon>
+      </button>
+    }
+    @if (formControl.enabled) {
+      <button
+        type="button"
+        mat-icon-button
+        (click)="fileUpload.click()"
+        i18n-matTooltip="Tooltip upload file button"
+        matTooltip="Upload file"
+        [disabled]="!navigator.onLine"
+      >
+        <fa-icon icon="upload"></fa-icon>
+      </button>
+    }
+  </div>
+
+  <input
+    type="file"
+    style="display: none"
+    (change)="onFileSelected($event.target['files'][0])"
+    [accept]="acceptedFileTypes"
+    #fileUpload
+  />
+</div>
